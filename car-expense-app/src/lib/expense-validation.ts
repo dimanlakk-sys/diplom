@@ -1,0 +1,66 @@
+import { ExpenseType } from "@prisma/client";
+import { z } from "zod";
+
+export const expenseTypeOptions = [
+  { value: ExpenseType.REPAIR, label: "Ремонт" },
+  { value: ExpenseType.MAINTENANCE, label: "Техническое обслуживание" },
+  { value: ExpenseType.INSURANCE, label: "Страхование" },
+  { value: ExpenseType.TAX, label: "Налог" },
+  { value: ExpenseType.OTHER, label: "Прочее" },
+] as const;
+
+export const expenseFormSchema = z.object({
+  type: z.nativeEnum(ExpenseType, {
+    error: "Выберите тип расхода.",
+  }),
+  date: z
+    .string()
+    .trim()
+    .min(1, "Выберите дату расхода.")
+    .refine((value) => !Number.isNaN(Date.parse(value)), "Введите корректную дату."),
+  amount: z
+    .string()
+    .trim()
+    .min(1, "Укажите сумму расхода.")
+    .refine((value) => /^\d+(\.\d{1,2})?$/.test(value), "Введите корректную сумму, например 1250.50."),
+  description: z
+    .string()
+    .trim()
+    .max(300, "Описание слишком длинное.")
+    .optional()
+    .or(z.literal("")),
+  carId: z.string().trim().min(1, "Выберите автомобиль."),
+});
+
+export type ExpenseFormValues = z.infer<typeof expenseFormSchema>;
+export type ExpenseFieldName = keyof ExpenseFormValues;
+
+export type ExpenseFormState = {
+  message?: string;
+  fieldErrors?: Partial<Record<ExpenseFieldName, string[]>>;
+};
+
+export function normalizeExpenseValues(values: ExpenseFormValues) {
+  return {
+    type: values.type,
+    date: new Date(values.date),
+    amount: values.amount,
+    description: values.description?.trim() ? values.description.trim() : null,
+    carId: values.carId,
+  };
+}
+
+export const expenseFilterSchema = z.object({
+  carId: z.string().trim().optional(),
+  type: z.nativeEnum(ExpenseType).optional(),
+  dateFrom: z
+    .string()
+    .trim()
+    .optional()
+    .refine((value) => !value || !Number.isNaN(Date.parse(value)), "Некорректная начальная дата."),
+  dateTo: z
+    .string()
+    .trim()
+    .optional()
+    .refine((value) => !value || !Number.isNaN(Date.parse(value)), "Некорректная конечная дата."),
+});

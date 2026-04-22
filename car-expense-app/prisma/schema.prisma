@@ -1,0 +1,98 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum ExpenseType {
+  REPAIR
+  MAINTENANCE
+  INSURANCE
+  TAX
+  OTHER
+}
+
+enum ReminderType {
+  MAINTENANCE
+  INSURANCE
+  TAX
+  OTHER
+}
+
+model User {
+  id        String     @id @default(cuid())
+  name      String?
+  email     String     @unique
+  password  String
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  cars      Car[]
+  expenses  Expense[]
+  reminders Reminder[]
+}
+
+model Car {
+  id          String     @id @default(cuid())
+  brand       String
+  model       String
+  year        Int
+  vin         String?    @unique
+  plateNumber String?    @unique
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  userId      String
+  user        User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expenses    Expense[]
+  reminders   Reminder[]
+
+  @@index([userId])
+  @@index([brand, model])
+  @@index([year])
+}
+
+model Expense {
+  id          String      @id @default(cuid())
+  type        ExpenseType
+  date        DateTime
+  amount      Decimal     @db.Decimal(10, 2)
+  description String?
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  userId      String
+  carId       String
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  car         Car         @relation(fields: [carId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([carId])
+  @@index([type])
+  @@index([date])
+}
+
+model Reminder {
+  id            String       @id @default(cuid())
+  title         String
+  type          ReminderType
+  dueDate       DateTime
+  isCompleted   Boolean      @default(false)
+  notifyByEmail Boolean      @default(false)
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  userId        String
+  carId         String
+  user          User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  car           Car          @relation(fields: [carId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([carId])
+  @@index([dueDate])
+  @@index([isCompleted])
+}
