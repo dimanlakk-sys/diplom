@@ -1,17 +1,19 @@
 import Link from "next/link";
 import { ExpenseType } from "@prisma/client";
 
-import { ExpenseForm } from "@/components/expenses/expense-form";
 import { DeleteExpenseButton } from "@/components/expenses/delete-expense-button";
+import { ExpenseForm } from "@/components/expenses/expense-form";
+import { AppShell } from "@/components/layout/app-shell";
 import { buttonVariants } from "@/components/ui/button";
 import { requireUserId } from "@/lib/auth-helpers";
 import { prisma } from "@/lib/prisma";
+import { cn } from "@/lib/utils";
 import { createExpense, deleteExpense } from "@/server/actions/expenses";
 import {
   expenseFilterSchema,
   expenseTypeOptions,
+  getExpenseTypeLabel,
 } from "@/server/validations/expense";
-import { cn } from "@/lib/utils";
 
 type ExpensesPageProps = {
   searchParams: Promise<{
@@ -31,11 +33,17 @@ export default async function ExpensesPage({ searchParams }: ExpensesPageProps) 
   const userId = await requireUserId();
   const rawSearchParams = await searchParams;
   const filters = expenseFilterSchema.parse(rawSearchParams);
+  const exportParams = new URLSearchParams();
+
+  if (filters.carId) exportParams.set("carId", filters.carId);
+  if (filters.type) exportParams.set("type", filters.type);
+  if (filters.dateFrom) exportParams.set("dateFrom", filters.dateFrom);
+  if (filters.dateTo) exportParams.set("dateTo", filters.dateTo);
+
+  const exportHref = `/api/expenses/export${exportParams.size ? `?${exportParams.toString()}` : ""}`;
 
   const cars = await prisma.car.findMany({
-    where: {
-      userId,
-    },
+    where: { userId },
     orderBy: [{ brand: "asc" }, { model: "asc" }, { year: "desc" }],
   });
 
@@ -53,59 +61,53 @@ export default async function ExpensesPage({ searchParams }: ExpensesPageProps) 
         },
       }),
     },
-    include: {
-      car: true,
-    },
+    include: { car: true },
     orderBy: [{ date: "desc" }, { createdAt: "desc" }],
   });
 
-  const totalAmount = expenses.reduce(
-    (sum, expense) => sum + Number(expense.amount),
-    0,
-  );
+  const totalAmount = expenses.reduce((sum, expense) => sum + Number(expense.amount), 0);
 
   return (
-    <main className="min-h-screen bg-slate-50 px-4 py-10">
-      <div className="mx-auto max-w-7xl space-y-8">
-        <div className="flex flex-col gap-4 rounded-[2rem] border border-slate-200 bg-white p-8 shadow-sm md:flex-row md:items-center md:justify-between">
-          <div className="space-y-2">
-            <p className="text-sm font-medium uppercase tracking-[0.24em] text-slate-500">
-              Расходы
-            </p>
-            <h1 className="text-3xl font-semibold tracking-tight text-slate-950">
-              Учет расходов
-            </h1>
-            <p className="max-w-2xl text-sm leading-6 text-slate-600">
-              Учитывайте эксплуатационные расходы, привязывайте каждую запись к
-              автомобилю и фильтруйте данные по машине, типу и периоду.
-            </p>
-          </div>
+    <AppShell
+      actions={
+        <Link className={cn(buttonVariants({ className: "rounded-2xl" }))} href={exportHref}>
+          Экспорт в CSV
+        </Link>
+      }
+      currentSection="expenses"
+      description="Фиксируйте эксплуатационные расходы, привязывайте их к автомобилям и применяйте фильтры по типу, машине и диапазону дат."
+      eyebrow="Расходы"
+      title="Учет расходов"
+    >
+      {cars.length === 0 ? (
+        <section className="rounded-[2rem] border border-dashed border-slate-300 bg-white/92 p-10 text-center shadow-[0_18px_60px_-40px_rgba(15,23,42,0.35)]">
+          <h2 className="text-2xl font-semibold text-slate-950">Сначала добавьте автомобиль</h2>
+          <p className="mt-2 text-sm leading-7 text-slate-600">
+            Расходы привязываются к автомобилям, поэтому сначала создайте хотя бы один автомобиль.
+          </p>
+          <Link className={cn(buttonVariants({ className: "mt-5 rounded-2xl" }))} href="/cars">
+            Перейти к автомобилям
+          </Link>
+        </section>
+      ) : (
+        <>
+          <section className="grid gap-4 md:grid-cols-2">
+            <article className="rounded-[2rem] border border-white/70 bg-white/92 p-6 shadow-[0_18px_60px_-40px_rgba(15,23,42,0.35)]">
+              <p className="text-sm font-medium uppercase tracking-[0.22em] text-slate-500">
+                Количество расходов
+              </p>
+              <p className="mt-3 text-4xl font-semibold text-slate-950">{expenses.length}</p>
+            </article>
+            <article className="rounded-[2rem] border border-white/70 bg-white/92 p-6 shadow-[0_18px_60px_-40px_rgba(15,23,42,0.35)]">
+              <p className="text-sm font-medium uppercase tracking-[0.22em] text-slate-500">
+                Общая сумма
+              </p>
+              <p className="mt-3 text-3xl font-semibold text-slate-950">
+                {currencyFormatter.format(totalAmount)}
+              </p>
+            </article>
+          </section>
 
-          <div className="flex flex-wrap gap-3">
-            <Link
-              className={cn(buttonVariants({ variant: "outline", className: "rounded-2xl" }))}
-              href="/dashboard"
-            >
-              Назад в кабинет
-            </Link>
-          </div>
-        </div>
-
-        {cars.length === 0 ? (
-          <div className="rounded-3xl border border-dashed border-slate-300 bg-white p-10 text-center shadow-sm">
-            <h2 className="text-2xl font-semibold text-slate-950">Сначала добавьте автомобиль</h2>
-            <p className="mt-2 text-sm leading-6 text-slate-600">
-              Расходы привязываются к автомобилям, поэтому сначала создайте хотя бы
-              один автомобиль.
-            </p>
-            <Link
-              className={cn(buttonVariants({ className: "mt-5 rounded-2xl" }))}
-              href="/cars"
-            >
-              Перейти к автомобилям
-            </Link>
-          </div>
-        ) : (
           <div className="grid gap-8 xl:grid-cols-[420px_minmax(0,1fr)]">
             <div className="space-y-8">
               <ExpenseForm
@@ -116,12 +118,10 @@ export default async function ExpensesPage({ searchParams }: ExpensesPageProps) 
                 title="Новый расход"
               />
 
-              <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
+              <section className="rounded-[2rem] border border-white/70 bg-white/92 p-6 shadow-[0_18px_60px_-40px_rgba(15,23,42,0.35)]">
                 <div className="mb-4 space-y-2">
-                  <h2 className="text-2xl font-semibold tracking-tight text-slate-950">
-                    Фильтры
-                  </h2>
-                  <p className="text-sm leading-6 text-slate-600">
+                  <h2 className="text-2xl font-semibold tracking-tight text-slate-950">Фильтры</h2>
+                  <p className="text-sm leading-7 text-slate-600">
                     Отфильтруйте расходы текущего пользователя.
                   </p>
                 </div>
@@ -132,7 +132,7 @@ export default async function ExpensesPage({ searchParams }: ExpensesPageProps) 
                       Автомобиль
                     </label>
                     <select
-                      className="h-11 w-full rounded-2xl border border-slate-200 bg-white px-4 text-sm outline-none transition focus:border-slate-400"
+                      className="h-11 w-full rounded-2xl border border-slate-200 bg-white px-4 text-sm outline-none transition focus:border-slate-400 focus:ring-4 focus:ring-sky-100"
                       defaultValue={filters.carId ?? ""}
                       id="carId"
                       name="carId"
@@ -151,7 +151,7 @@ export default async function ExpensesPage({ searchParams }: ExpensesPageProps) 
                       Тип
                     </label>
                     <select
-                      className="h-11 w-full rounded-2xl border border-slate-200 bg-white px-4 text-sm outline-none transition focus:border-slate-400"
+                      className="h-11 w-full rounded-2xl border border-slate-200 bg-white px-4 text-sm outline-none transition focus:border-slate-400 focus:ring-4 focus:ring-sky-100"
                       defaultValue={filters.type ?? ""}
                       id="type"
                       name="type"
@@ -171,7 +171,7 @@ export default async function ExpensesPage({ searchParams }: ExpensesPageProps) 
                         Дата от
                       </label>
                       <input
-                        className="h-11 w-full rounded-2xl border border-slate-200 bg-white px-4 text-sm outline-none transition focus:border-slate-400"
+                        className="h-11 w-full rounded-2xl border border-slate-200 bg-white px-4 text-sm outline-none transition focus:border-slate-400 focus:ring-4 focus:ring-sky-100"
                         defaultValue={filters.dateFrom ?? ""}
                         id="dateFrom"
                         name="dateFrom"
@@ -183,7 +183,7 @@ export default async function ExpensesPage({ searchParams }: ExpensesPageProps) 
                         Дата до
                       </label>
                       <input
-                        className="h-11 w-full rounded-2xl border border-slate-200 bg-white px-4 text-sm outline-none transition focus:border-slate-400"
+                        className="h-11 w-full rounded-2xl border border-slate-200 bg-white px-4 text-sm outline-none transition focus:border-slate-400 focus:ring-4 focus:ring-sky-100"
                         defaultValue={filters.dateTo ?? ""}
                         id="dateTo"
                         name="dateTo"
@@ -216,35 +216,37 @@ export default async function ExpensesPage({ searchParams }: ExpensesPageProps) 
             </div>
 
             <section className="space-y-4">
-              <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
+              <div className="rounded-[2rem] border border-white/70 bg-white/92 p-6 shadow-[0_18px_60px_-40px_rgba(15,23,42,0.35)]">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                   <div>
                     <h2 className="text-2xl font-semibold tracking-tight text-slate-950">
                       Список расходов
                     </h2>
-                    <p className="text-sm leading-6 text-slate-600">
+                    <p className="mt-2 text-sm leading-7 text-slate-600">
                       {expenses.length === 0
                         ? "По выбранным фильтрам расходы не найдены."
                         : `Найдено ${expenses.length} ${expenses.length === 1 ? "запись" : expenses.length < 5 ? "записи" : "записей"} о расходах.`}
                     </p>
                   </div>
-                  <div className="rounded-2xl bg-slate-50 px-4 py-3">
-                    <p className="text-xs font-medium uppercase tracking-[0.2em] text-slate-500">
-                      Итого
-                    </p>
-                    <p className="text-xl font-semibold text-slate-950">
-                      {currencyFormatter.format(totalAmount)}
-                    </p>
-                  </div>
+                  <Link
+                    className={cn(
+                      buttonVariants({
+                        variant: "outline",
+                        className: "rounded-2xl",
+                      }),
+                    )}
+                    href={exportHref}
+                  >
+                    Экспорт в CSV
+                  </Link>
                 </div>
               </div>
 
               {expenses.length === 0 ? (
-                <div className="rounded-3xl border border-dashed border-slate-300 bg-white p-10 text-center shadow-sm">
+                <div className="rounded-[2rem] border border-dashed border-slate-300 bg-white/92 p-10 text-center shadow-[0_18px_60px_-40px_rgba(15,23,42,0.35)]">
                   <h3 className="text-xl font-semibold text-slate-950">Расходов пока нет</h3>
-                  <p className="mt-2 text-sm leading-6 text-slate-600">
-                    Добавьте первый расход или измените фильтры, чтобы увидеть подходящие
-                    записи.
+                  <p className="mt-2 text-sm leading-7 text-slate-600">
+                    Добавьте первый расход или измените фильтры, чтобы увидеть подходящие записи.
                   </p>
                 </div>
               ) : (
@@ -252,14 +254,14 @@ export default async function ExpensesPage({ searchParams }: ExpensesPageProps) 
                   {expenses.map((expense) => (
                     <article
                       key={expense.id}
-                      className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm"
+                      className="rounded-[2rem] border border-white/70 bg-white/92 p-6 shadow-[0_18px_60px_-40px_rgba(15,23,42,0.35)]"
                     >
                       <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
                         <div className="space-y-3">
                           <div>
                             <div className="flex flex-wrap items-center gap-3">
                               <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-slate-700">
-                                {expense.type}
+                                {getExpenseTypeLabel(expense.type)}
                               </span>
                               <p className="text-sm text-slate-500">
                                 {expense.date.toLocaleDateString("ru-RU")}
@@ -273,14 +275,19 @@ export default async function ExpensesPage({ searchParams }: ExpensesPageProps) 
                             </p>
                           </div>
 
-                          <p className="max-w-2xl text-sm leading-6 text-slate-600">
+                          <p className="max-w-2xl text-sm leading-7 text-slate-600">
                             {expense.description ?? "Описание не указано."}
                           </p>
                         </div>
 
                         <div className="flex flex-wrap gap-3">
                           <Link
-                            className={cn(buttonVariants({ variant: "outline", className: "rounded-2xl" }))}
+                            className={cn(
+                              buttonVariants({
+                                variant: "outline",
+                                className: "rounded-2xl",
+                              }),
+                            )}
                             href={`/expenses/${expense.id}/edit`}
                           >
                             Редактировать
@@ -294,8 +301,8 @@ export default async function ExpensesPage({ searchParams }: ExpensesPageProps) 
               )}
             </section>
           </div>
-        )}
-      </div>
-    </main>
+        </>
+      )}
+    </AppShell>
   );
 }

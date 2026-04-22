@@ -13,13 +13,13 @@ export default async function RegisterPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[radial-gradient(circle_at_top,#fde68a,transparent_35%),linear-gradient(180deg,#fff7ed_0%,#f8fafc_100%)] px-4 py-16">
+    <main className="flex min-h-screen items-center justify-center bg-[radial-gradient(circle_at_top,rgba(251,191,36,0.18),transparent_34%),linear-gradient(180deg,#fff7ed_0%,#f8fafc_100%)] px-4 py-16">
       <AuthCard
-        title="Создание аккаунта"
-        description="Зарегистрируйте нового пользователя, чтобы начать учет расходов автомобиля."
-        footerText="Уже есть аккаунт?"
-        footerLinkLabel="Войти"
+        description="Создайте учетную запись, чтобы начать учет эксплуатационных расходов автомобиля."
         footerHref="/login"
+        footerLinkLabel="Войти"
+        footerText="Уже есть аккаунт?"
+        title="Создание аккаунта"
       >
         <RegisterForm />
       </AuthCard>

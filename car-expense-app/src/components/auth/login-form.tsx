@@ -46,13 +46,13 @@ export function LoginForm() {
           Электронная почта
         </label>
         <input
+          className="h-11 w-full rounded-2xl border border-slate-200 bg-white px-4 text-sm outline-none transition focus:border-slate-400 focus:ring-4 focus:ring-sky-100"
           id="email"
-          type="email"
-          value={email}
           onChange={(event) => setEmail(event.target.value)}
-          className="h-11 w-full rounded-2xl border border-slate-200 bg-white px-4 text-sm outline-none transition focus:border-slate-400"
           placeholder="you@example.com"
           required
+          type="email"
+          value={email}
         />
       </div>
 
@@ -61,13 +61,13 @@ export function LoginForm() {
           Пароль
         </label>
         <input
+          className="h-11 w-full rounded-2xl border border-slate-200 bg-white px-4 text-sm outline-none transition focus:border-slate-400 focus:ring-4 focus:ring-sky-100"
           id="password"
-          type="password"
-          value={password}
           onChange={(event) => setPassword(event.target.value)}
-          className="h-11 w-full rounded-2xl border border-slate-200 bg-white px-4 text-sm outline-none transition focus:border-slate-400"
           placeholder="Не менее 6 символов"
           required
+          type="password"
+          value={password}
         />
       </div>
 

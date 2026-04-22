@@ -11,6 +11,7 @@ export const config = {
     "/dashboard/:path*",
     "/cars/:path*",
     "/expenses/:path*",
+    "/profile/:path*",
     "/reports/:path*",
     "/reminders/:path*",
   ],

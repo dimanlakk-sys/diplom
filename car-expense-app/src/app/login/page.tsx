@@ -13,13 +13,13 @@ export default async function LoginPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[radial-gradient(circle_at_top,#e0f2fe,transparent_40%),linear-gradient(180deg,#f8fafc_0%,#eef2ff_100%)] px-4 py-16">
+    <main className="flex min-h-screen items-center justify-center bg-[radial-gradient(circle_at_top,rgba(56,189,248,0.18),transparent_34%),linear-gradient(180deg,#f8fafc_0%,#eef2ff_100%)] px-4 py-16">
       <AuthCard
-        title="С возвращением"
-        description="Войдите в систему, чтобы продолжить работу с приложением учета расходов."
-        footerText="Еще нет аккаунта?"
-        footerLinkLabel="Регистрация"
+        description="Войдите в систему, чтобы продолжить работу с автомобилями, расходами, отчетами и напоминаниями."
         footerHref="/register"
+        footerLinkLabel="Регистрация"
+        footerText="Еще нет аккаунта?"
+        title="С возвращением"
       >
         <LoginForm />
       </AuthCard>

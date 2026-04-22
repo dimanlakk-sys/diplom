@@ -19,15 +19,15 @@ export function AuthCard({
   children,
 }: AuthCardProps) {
   return (
-    <div className="w-full max-w-md rounded-3xl border border-black/10 bg-white p-8 shadow-[0_20px_80px_-32px_rgba(15,23,42,0.35)]">
-      <div className="mb-8 space-y-2">
-        <p className="text-sm font-medium uppercase tracking-[0.24em] text-slate-500">
-          Учет расходов авто
+    <div className="w-full max-w-md rounded-[2rem] border border-white/70 bg-white/92 p-8 shadow-[0_24px_90px_-40px_rgba(15,23,42,0.45)] backdrop-blur md:p-10">
+      <div className="mb-8 space-y-3">
+        <p className="text-sm font-medium uppercase tracking-[0.28em] text-slate-500">
+          Дипломный проект
         </p>
-        <h1 className="text-3xl font-semibold tracking-tight text-slate-950">
-          {title}
-        </h1>
-        <p className="text-sm leading-6 text-slate-600">{description}</p>
+        <div className="space-y-2">
+          <h1 className="text-3xl font-semibold tracking-tight text-slate-950">{title}</h1>
+          <p className="text-sm leading-6 text-slate-600">{description}</p>
+        </div>
       </div>
 
       {children}

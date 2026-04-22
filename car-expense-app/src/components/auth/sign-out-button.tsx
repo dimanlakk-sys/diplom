@@ -8,9 +8,9 @@ export function SignOutButton() {
   return (
     <Button
       className="rounded-2xl"
-      variant="outline"
       onClick={() => signOut({ callbackUrl: "/login" })}
       type="button"
+      variant="outline"
     >
       Выйти
     </Button>

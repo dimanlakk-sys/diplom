@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+
 import "./globals.css";
 
 import { Providers } from "@/app/providers";
@@ -15,8 +16,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Учет расходов автомобиля",
-  description: "Веб-приложение для учета эксплуатационных расходов автомобиля",
+  title: "Учет эксплуатационных расходов автомобиля",
+  description: "Дипломное веб-приложение для учета автомобилей, расходов, отчетов и напоминаний.",
 };
 
 export default function RootLayout({
@@ -26,10 +27,10 @@ export default function RootLayout({
 }>) {
   return (
     <html
-      lang="en"
+      lang="ru"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">
+      <body className="min-h-full bg-slate-50 text-slate-950">
         <Providers>{children}</Providers>
       </body>
     </html>

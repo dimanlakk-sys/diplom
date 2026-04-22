@@ -1,32 +1,31 @@
 import { z } from "zod";
 
-const currentYear = new Date().getFullYear();
-
 export const carFormSchema = z.object({
-  brand: z.string().trim().min(1, "Укажите марку автомобиля.").max(50, "Марка слишком длинная."),
-  model: z.string().trim().min(1, "Укажите модель автомобиля.").max(50, "Название модели слишком длинное."),
-  year: z
+  brand: z
     .string()
     .trim()
-    .min(1, "Укажите год выпуска.")
-    .transform((value) => Number(value))
-    .pipe(
-      z
-        .number()
-        .int("Год должен быть целым числом.")
-        .min(1900, "Год выпуска не может быть раньше 1900.")
-        .max(currentYear + 1, `Год выпуска не может быть позже ${currentYear + 1}.`),
-    ),
+    .min(2, "Укажите марку автомобиля.")
+    .max(50, "Марка не должна превышать 50 символов."),
+  model: z
+    .string()
+    .trim()
+    .min(1, "Укажите модель автомобиля.")
+    .max(50, "Модель не должна превышать 50 символов."),
+  year: z.coerce
+    .number()
+    .int("Год выпуска должен быть целым числом.")
+    .min(1950, "Укажите корректный год выпуска.")
+    .max(new Date().getFullYear() + 1, "Год выпуска не должен быть из будущего."),
   vin: z
     .string()
     .trim()
-    .max(17, "VIN должен содержать не более 17 символов.")
+    .max(17, "VIN не должен превышать 17 символов.")
     .optional()
     .or(z.literal("")),
   plateNumber: z
     .string()
     .trim()
-    .max(20, "Номер слишком длинный.")
+    .max(20, "Государственный номер не должен превышать 20 символов.")
     .optional()
     .or(z.literal("")),
 });
@@ -45,6 +44,8 @@ export function normalizeCarValues(values: CarFormValues) {
     model: values.model.trim(),
     year: values.year,
     vin: values.vin?.trim() ? values.vin.trim().toUpperCase() : null,
-    plateNumber: values.plateNumber?.trim() ? values.plateNumber.trim().toUpperCase() : null,
+    plateNumber: values.plateNumber?.trim()
+      ? values.plateNumber.trim().toUpperCase()
+      : null,
   };
 }

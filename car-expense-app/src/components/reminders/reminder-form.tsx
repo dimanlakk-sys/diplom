@@ -66,7 +66,7 @@ export function ReminderForm({
   const [state, formAction] = useActionState(action, initialState);
 
   return (
-    <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
+    <div className="rounded-[2rem] border border-white/70 bg-white/92 p-6 shadow-[0_18px_60px_-40px_rgba(15,23,42,0.35)]">
       <div className="mb-6 space-y-2">
         <h2 className="text-2xl font-semibold tracking-tight text-slate-950">{title}</h2>
         <p className="text-sm leading-6 text-slate-600">{description}</p>
@@ -78,7 +78,7 @@ export function ReminderForm({
             Название
           </label>
           <input
-            className="h-11 w-full rounded-2xl border border-slate-200 bg-white px-4 text-sm outline-none transition focus:border-slate-400"
+            className="h-11 w-full rounded-2xl border border-slate-200 bg-white px-4 text-sm outline-none transition focus:border-slate-400 focus:ring-4 focus:ring-sky-100"
             defaultValue={initialValues?.title ?? ""}
             id="title"
             name="title"
@@ -95,7 +95,7 @@ export function ReminderForm({
               Тип напоминания
             </label>
             <select
-              className="h-11 w-full rounded-2xl border border-slate-200 bg-white px-4 text-sm outline-none transition focus:border-slate-400"
+              className="h-11 w-full rounded-2xl border border-slate-200 bg-white px-4 text-sm outline-none transition focus:border-slate-400 focus:ring-4 focus:ring-sky-100"
               defaultValue={initialValues?.type ?? ""}
               id="type"
               name="type"
@@ -116,7 +116,7 @@ export function ReminderForm({
               Автомобиль
             </label>
             <select
-              className="h-11 w-full rounded-2xl border border-slate-200 bg-white px-4 text-sm outline-none transition focus:border-slate-400"
+              className="h-11 w-full rounded-2xl border border-slate-200 bg-white px-4 text-sm outline-none transition focus:border-slate-400 focus:ring-4 focus:ring-sky-100"
               defaultValue={initialValues?.carId ?? ""}
               id="carId"
               name="carId"
@@ -137,7 +137,7 @@ export function ReminderForm({
               Дата
             </label>
             <input
-              className="h-11 w-full rounded-2xl border border-slate-200 bg-white px-4 text-sm outline-none transition focus:border-slate-400"
+              className="h-11 w-full rounded-2xl border border-slate-200 bg-white px-4 text-sm outline-none transition focus:border-slate-400 focus:ring-4 focus:ring-sky-100"
               defaultValue={initialValues?.dueDate ?? ""}
               id="dueDate"
               name="dueDate"

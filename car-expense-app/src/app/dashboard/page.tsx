@@ -1,12 +1,41 @@
 import Link from "next/link";
-import { getServerSession } from "next-auth";
+import { startOfMonth, endOfMonth } from "date-fns";
 
-import { SignOutButton } from "@/components/auth/sign-out-button";
+import { AppShell } from "@/components/layout/app-shell";
 import { buttonVariants } from "@/components/ui/button";
-import { authOptions } from "@/lib/auth";
+import { requireUserId } from "@/lib/auth-helpers";
+import { prisma } from "@/lib/prisma";
 import { cn } from "@/lib/utils";
 import { getUpcomingReminders } from "@/server/reminders/get-upcoming-reminders";
 import { getReminderTypeLabel } from "@/server/validations/reminder";
+
+const currencyFormatter = new Intl.NumberFormat("ru-RU", {
+  style: "currency",
+  currency: "RUB",
+});
+
+const quickLinks = [
+  {
+    href: "/cars",
+    title: "Автомобили",
+    description: "Добавляйте автомобили, обновляйте карточки и поддерживайте актуальный список.",
+  },
+  {
+    href: "/expenses",
+    title: "Расходы",
+    description: "Фиксируйте расходы, используйте фильтры и выгружайте данные в CSV.",
+  },
+  {
+    href: "/reports",
+    title: "Отчеты",
+    description: "Анализируйте статистику, диаграммы и итоговые показатели за период.",
+  },
+  {
+    href: "/reminders",
+    title: "Напоминания",
+    description: "Контролируйте ближайшие задачи по обслуживанию, страховке и налогам.",
+  },
+];
 
 function formatDate(date: Date) {
   return date.toLocaleDateString("ru-RU");
@@ -49,166 +78,192 @@ function getReminderBadgeLabel(date: Date) {
 }
 
 export default async function DashboardPage() {
-  const session = await getServerSession(authOptions);
-  const upcomingReminders = session?.user.id
-    ? await getUpcomingReminders(session.user.id, 5)
-    : [];
+  const userId = await requireUserId();
+  const monthStart = startOfMonth(new Date());
+  const monthEnd = endOfMonth(new Date());
+
+  const [carsCount, expensesCount, monthlyExpenses, upcomingReminders] = await Promise.all([
+    prisma.car.count({
+      where: { userId },
+    }),
+    prisma.expense.count({
+      where: { userId },
+    }),
+    prisma.expense.aggregate({
+      where: {
+        userId,
+        date: {
+          gte: monthStart,
+          lte: monthEnd,
+        },
+      },
+      _sum: {
+        amount: true,
+      },
+    }),
+    getUpcomingReminders(userId, 5),
+  ]);
+
+  const activeRemindersCount = await prisma.reminder.count({
+    where: {
+      userId,
+      isCompleted: false,
+    },
+  });
+
+  const monthlyTotal = Number(monthlyExpenses._sum.amount ?? 0);
 
   return (
-    <main className="min-h-screen bg-slate-50 px-4 py-10">
-      <div className="mx-auto max-w-6xl space-y-8">
-        <div className="flex flex-col gap-4 rounded-[2rem] border border-slate-200 bg-white p-8 shadow-sm md:flex-row md:items-center md:justify-between">
+    <AppShell
+      currentSection="dashboard"
+      description="Главная страница собрана для демонстрации на защите: здесь видны основные показатели, быстрые переходы и ближайшие напоминания."
+      eyebrow="Кабинет"
+      title="Панель управления"
+    >
+      <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+        <article className="rounded-[2rem] border border-white/70 bg-white/92 p-6 shadow-[0_18px_60px_-40px_rgba(15,23,42,0.35)]">
+          <p className="text-sm font-medium uppercase tracking-[0.22em] text-slate-500">
+            Автомобили
+          </p>
+          <p className="mt-3 text-4xl font-semibold text-slate-950">{carsCount}</p>
+          <p className="mt-2 text-sm leading-6 text-slate-600">
+            Количество автомобилей, добавленных пользователем.
+          </p>
+        </article>
+
+        <article className="rounded-[2rem] border border-white/70 bg-white/92 p-6 shadow-[0_18px_60px_-40px_rgba(15,23,42,0.35)]">
+          <p className="text-sm font-medium uppercase tracking-[0.22em] text-slate-500">
+            Расходы
+          </p>
+          <p className="mt-3 text-4xl font-semibold text-slate-950">{expensesCount}</p>
+          <p className="mt-2 text-sm leading-6 text-slate-600">
+            Общее количество записей о расходах в системе.
+          </p>
+        </article>
+
+        <article className="rounded-[2rem] border border-white/70 bg-white/92 p-6 shadow-[0_18px_60px_-40px_rgba(15,23,42,0.35)]">
+          <p className="text-sm font-medium uppercase tracking-[0.22em] text-slate-500">
+            За текущий месяц
+          </p>
+          <p className="mt-3 text-3xl font-semibold text-slate-950">
+            {currencyFormatter.format(monthlyTotal)}
+          </p>
+          <p className="mt-2 text-sm leading-6 text-slate-600">
+            Сумма расходов с начала текущего месяца.
+          </p>
+        </article>
+
+        <article className="rounded-[2rem] border border-white/70 bg-white/92 p-6 shadow-[0_18px_60px_-40px_rgba(15,23,42,0.35)]">
+          <p className="text-sm font-medium uppercase tracking-[0.22em] text-slate-500">
+            Активные напоминания
+          </p>
+          <p className="mt-3 text-4xl font-semibold text-slate-950">{activeRemindersCount}</p>
+          <p className="mt-2 text-sm leading-6 text-slate-600">
+            Важные задачи, которые еще не отмечены как выполненные.
+          </p>
+        </article>
+      </section>
+
+      <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+        {quickLinks.map((item) => (
+          <article
+            key={item.href}
+            className="rounded-[2rem] border border-white/70 bg-white/92 p-6 shadow-[0_18px_60px_-40px_rgba(15,23,42,0.35)]"
+          >
+            <h2 className="text-xl font-semibold text-slate-950">{item.title}</h2>
+            <p className="mt-3 text-sm leading-7 text-slate-600">{item.description}</p>
+            <Link
+              className={cn(buttonVariants({ className: "mt-5 rounded-2xl" }))}
+              href={item.href}
+            >
+              Открыть раздел
+            </Link>
+          </article>
+        ))}
+      </section>
+
+      <section className="rounded-[2rem] border border-white/70 bg-white/92 p-6 shadow-[0_18px_60px_-40px_rgba(15,23,42,0.35)] md:p-8">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div className="space-y-2">
             <p className="text-sm font-medium uppercase tracking-[0.24em] text-slate-500">
-              Кабинет
+              Напоминания
             </p>
-            <h1 className="text-3xl font-semibold tracking-tight text-slate-950">
-              Здравствуйте, {session?.user.name ?? session?.user.email}
-            </h1>
-            <p className="max-w-2xl text-sm leading-6 text-slate-600">
-              Здесь собраны основные разделы приложения для учета автомобилей, расходов,
-              отчетов и напоминаний.
+            <h2 className="text-2xl font-semibold tracking-tight text-slate-950">
+              Ближайшие задачи
+            </h2>
+            <p className="max-w-2xl text-sm leading-7 text-slate-600">
+              Блок помогает быстро показать преподавателю, что приложение контролирует важные
+              события по автомобилю и выводит актуальные напоминания пользователя.
             </p>
           </div>
 
-          <SignOutButton />
+          <Link
+            className={cn(buttonVariants({ variant: "outline", className: "rounded-2xl" }))}
+            href="/reminders"
+          >
+            Все напоминания
+          </Link>
         </div>
 
-        <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-          <article className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
-            <h2 className="text-xl font-semibold text-slate-950">Автомобили</h2>
-            <p className="mt-2 text-sm leading-6 text-slate-600">
-              Управляйте списком автомобилей: добавляйте, редактируйте и удаляйте карточки.
+        {upcomingReminders.length === 0 ? (
+          <div className="mt-6 rounded-[1.75rem] border border-dashed border-slate-300 bg-slate-50 p-10 text-center">
+            <h3 className="text-xl font-semibold text-slate-950">Активных напоминаний пока нет</h3>
+            <p className="mt-2 text-sm leading-7 text-slate-600">
+              Добавьте первое напоминание, чтобы показывать ближайшие задачи прямо на главной
+              странице.
             </p>
-            <Link
-              className={cn(buttonVariants({ className: "mt-4 rounded-2xl" }))}
-              href="/cars"
-            >
-              Открыть автомобили
-            </Link>
-          </article>
-
-          <article className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
-            <h2 className="text-xl font-semibold text-slate-950">Расходы</h2>
-            <p className="mt-2 text-sm leading-6 text-slate-600">
-              Учитывайте расходы по автомобилям, фильтруйте записи и отслеживайте суммы.
-            </p>
-            <Link
-              className={cn(buttonVariants({ className: "mt-4 rounded-2xl" }))}
-              href="/expenses"
-            >
-              Открыть расходы
-            </Link>
-          </article>
-
-          <article className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
-            <h2 className="text-xl font-semibold text-slate-950">Отчеты</h2>
-            <p className="mt-2 text-sm leading-6 text-slate-600">
-              Просматривайте статистику расходов, итоги за период и графики по категориям.
-            </p>
-            <Link
-              className={cn(buttonVariants({ className: "mt-4 rounded-2xl" }))}
-              href="/reports"
-            >
-              Открыть отчеты
-            </Link>
-          </article>
-
-          <article className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
-            <h2 className="text-xl font-semibold text-slate-950">Напоминания</h2>
-            <p className="mt-2 text-sm leading-6 text-slate-600">
-              Контролируйте ближайшие события: обслуживание, страховку, налоги и другие задачи.
-            </p>
-            <Link
-              className={cn(buttonVariants({ className: "mt-4 rounded-2xl" }))}
-              href="/reminders"
-            >
-              Открыть напоминания
-            </Link>
-          </article>
-        </section>
-
-        <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-              <p className="text-sm font-medium uppercase tracking-[0.24em] text-slate-500">
-                Напоминания
-              </p>
-              <h2 className="mt-2 text-2xl font-semibold tracking-tight text-slate-950">
-                Ближайшие задачи
-              </h2>
-              <p className="mt-2 text-sm leading-6 text-slate-600">
-                На дашборде отображаются только активные напоминания текущего пользователя.
-              </p>
-            </div>
-
-            <Link
-              className={cn(buttonVariants({ variant: "outline", className: "rounded-2xl" }))}
-              href="/reminders"
-            >
-              Все напоминания
-            </Link>
           </div>
-
-          {upcomingReminders.length === 0 ? (
-            <div className="mt-6 rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-8 text-center">
-              <h3 className="text-xl font-semibold text-slate-950">
-                Активных напоминаний пока нет
-              </h3>
-              <p className="mt-2 text-sm leading-6 text-slate-600">
-                Добавьте первое напоминание, чтобы видеть важные задачи прямо на главной странице.
-              </p>
-            </div>
-          ) : (
-            <div className="mt-6 grid gap-4">
-              {upcomingReminders.map((reminder) => (
-                <article
-                  key={reminder.id}
-                  className="rounded-2xl bg-slate-50 px-5 py-5"
-                >
-                  <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-                    <div className="space-y-2">
-                      <div className="flex flex-wrap items-center gap-3">
-                        <span className="rounded-full bg-slate-200 px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-slate-700">
-                          {getReminderTypeLabel(reminder.type)}
-                        </span>
-                        <span
-                          className={cn(
-                            "rounded-full px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em]",
-                            getReminderBadgeClass(reminder.dueDate),
-                          )}
-                        >
-                          {getReminderBadgeLabel(reminder.dueDate)}
-                        </span>
-                      </div>
-
-                      <h3 className="text-xl font-semibold text-slate-950">{reminder.title}</h3>
-                      <p className="text-sm text-slate-600">
-                        {reminder.car.brand} {reminder.car.model} ({reminder.car.year})
-                      </p>
-                      <p className="text-sm text-slate-600">
-                        Дата: {formatDate(reminder.dueDate)}
-                      </p>
+        ) : (
+          <div className="mt-6 grid gap-4">
+            {upcomingReminders.map((reminder) => (
+              <article
+                key={reminder.id}
+                className="rounded-[1.75rem] bg-slate-50 px-5 py-5"
+              >
+                <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+                  <div className="space-y-3">
+                    <div className="flex flex-wrap items-center gap-3">
+                      <span className="rounded-full bg-slate-200 px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-slate-700">
+                        {getReminderTypeLabel(reminder.type)}
+                      </span>
+                      <span
+                        className={cn(
+                          "rounded-full px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em]",
+                          getReminderBadgeClass(reminder.dueDate),
+                        )}
+                      >
+                        {getReminderBadgeLabel(reminder.dueDate)}
+                      </span>
                     </div>
 
-                    <Link
-                      className={cn(
-                        buttonVariants({
-                          variant: "outline",
-                          className: "rounded-2xl",
-                        }),
-                      )}
-                      href={`/reminders/${reminder.id}/edit`}
-                    >
-                      Открыть
-                    </Link>
+                    <div>
+                      <h3 className="text-xl font-semibold text-slate-950">{reminder.title}</h3>
+                      <p className="mt-1 text-sm text-slate-600">
+                        {reminder.car.brand} {reminder.car.model} ({reminder.car.year})
+                      </p>
+                      <p className="mt-1 text-sm text-slate-600">
+                        Срок: {formatDate(reminder.dueDate)}
+                      </p>
+                    </div>
                   </div>
-                </article>
-              ))}
-            </div>
-          )}
-        </section>
-      </div>
-    </main>
+
+                  <Link
+                    className={cn(
+                      buttonVariants({
+                        variant: "outline",
+                        className: "rounded-2xl",
+                      }),
+                    )}
+                    href={`/reminders/${reminder.id}/edit`}
+                  >
+                    Открыть
+                  </Link>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
+    </AppShell>
   );
 }

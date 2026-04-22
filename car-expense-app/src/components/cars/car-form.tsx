@@ -5,8 +5,8 @@ import Link from "next/link";
 import { useFormStatus } from "react-dom";
 
 import { Button, buttonVariants } from "@/components/ui/button";
-import type { CarFormState } from "@/server/validations/car";
 import { cn } from "@/lib/utils";
+import type { CarFormState } from "@/server/validations/car";
 
 type CarFormProps = {
   action: (state: CarFormState, formData: FormData) => Promise<CarFormState>;
@@ -54,7 +54,7 @@ export function CarForm({
   const [state, formAction] = useActionState(action, initialState);
 
   return (
-    <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
+    <div className="rounded-[2rem] border border-white/70 bg-white/92 p-6 shadow-[0_18px_60px_-40px_rgba(15,23,42,0.35)]">
       <div className="mb-6 space-y-2">
         <h2 className="text-2xl font-semibold tracking-tight text-slate-950">{title}</h2>
         <p className="text-sm leading-6 text-slate-600">{description}</p>
@@ -67,7 +67,7 @@ export function CarForm({
               Марка
             </label>
             <input
-              className="h-11 w-full rounded-2xl border border-slate-200 bg-white px-4 text-sm outline-none transition focus:border-slate-400"
+              className="h-11 w-full rounded-2xl border border-slate-200 bg-white px-4 text-sm outline-none transition focus:border-slate-400 focus:ring-4 focus:ring-sky-100"
               defaultValue={initialValues?.brand ?? ""}
               id="brand"
               name="brand"
@@ -83,7 +83,7 @@ export function CarForm({
               Модель
             </label>
             <input
-              className="h-11 w-full rounded-2xl border border-slate-200 bg-white px-4 text-sm outline-none transition focus:border-slate-400"
+              className="h-11 w-full rounded-2xl border border-slate-200 bg-white px-4 text-sm outline-none transition focus:border-slate-400 focus:ring-4 focus:ring-sky-100"
               defaultValue={initialValues?.model ?? ""}
               id="model"
               name="model"
@@ -99,7 +99,7 @@ export function CarForm({
               Год выпуска
             </label>
             <input
-              className="h-11 w-full rounded-2xl border border-slate-200 bg-white px-4 text-sm outline-none transition focus:border-slate-400"
+              className="h-11 w-full rounded-2xl border border-slate-200 bg-white px-4 text-sm outline-none transition focus:border-slate-400 focus:ring-4 focus:ring-sky-100"
               defaultValue={initialValues?.year ?? ""}
               id="year"
               name="year"
@@ -115,7 +115,7 @@ export function CarForm({
               VIN
             </label>
             <input
-              className="h-11 w-full rounded-2xl border border-slate-200 bg-white px-4 text-sm uppercase outline-none transition focus:border-slate-400"
+              className="h-11 w-full rounded-2xl border border-slate-200 bg-white px-4 text-sm uppercase outline-none transition focus:border-slate-400 focus:ring-4 focus:ring-sky-100"
               defaultValue={initialValues?.vin ?? ""}
               id="vin"
               name="vin"
@@ -131,7 +131,7 @@ export function CarForm({
             Государственный номер
           </label>
           <input
-            className="h-11 w-full rounded-2xl border border-slate-200 bg-white px-4 text-sm uppercase outline-none transition focus:border-slate-400"
+            className="h-11 w-full rounded-2xl border border-slate-200 bg-white px-4 text-sm uppercase outline-none transition focus:border-slate-400 focus:ring-4 focus:ring-sky-100"
             defaultValue={initialValues?.plateNumber ?? ""}
             id="plateNumber"
             name="plateNumber"

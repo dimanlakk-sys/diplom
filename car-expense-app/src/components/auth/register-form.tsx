@@ -60,13 +60,13 @@ export function RegisterForm() {
           Имя
         </label>
         <input
+          className="h-11 w-full rounded-2xl border border-slate-200 bg-white px-4 text-sm outline-none transition focus:border-slate-400 focus:ring-4 focus:ring-amber-100"
           id="name"
-          type="text"
-          value={name}
           onChange={(event) => setName(event.target.value)}
-          className="h-11 w-full rounded-2xl border border-slate-200 bg-white px-4 text-sm outline-none transition focus:border-slate-400"
           placeholder="Ваше имя"
           required
+          type="text"
+          value={name}
         />
       </div>
 
@@ -75,13 +75,13 @@ export function RegisterForm() {
           Электронная почта
         </label>
         <input
+          className="h-11 w-full rounded-2xl border border-slate-200 bg-white px-4 text-sm outline-none transition focus:border-slate-400 focus:ring-4 focus:ring-amber-100"
           id="email"
-          type="email"
-          value={email}
           onChange={(event) => setEmail(event.target.value)}
-          className="h-11 w-full rounded-2xl border border-slate-200 bg-white px-4 text-sm outline-none transition focus:border-slate-400"
           placeholder="you@example.com"
           required
+          type="email"
+          value={email}
         />
       </div>
 
@@ -90,13 +90,13 @@ export function RegisterForm() {
           Пароль
         </label>
         <input
+          className="h-11 w-full rounded-2xl border border-slate-200 bg-white px-4 text-sm outline-none transition focus:border-slate-400 focus:ring-4 focus:ring-amber-100"
           id="password"
-          type="password"
-          value={password}
           onChange={(event) => setPassword(event.target.value)}
-          className="h-11 w-full rounded-2xl border border-slate-200 bg-white px-4 text-sm outline-none transition focus:border-slate-400"
           placeholder="Не менее 6 символов"
           required
+          type="password"
+          value={password}
         />
       </div>
 

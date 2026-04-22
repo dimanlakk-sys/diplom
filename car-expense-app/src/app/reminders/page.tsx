@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { AppShell } from "@/components/layout/app-shell";
 import { DeleteReminderButton } from "@/components/reminders/delete-reminder-button";
 import { ReminderForm } from "@/components/reminders/reminder-form";
 import { ToggleReminderStatusButton } from "@/components/reminders/toggle-reminder-status-button";
@@ -19,9 +20,7 @@ function formatDate(date: Date) {
 }
 
 function getDueDateLabel(date: Date, isCompleted: boolean) {
-  if (isCompleted) {
-    return "Выполнено";
-  }
+  if (isCompleted) return "Выполнено";
 
   const today = new Date();
   today.setHours(0, 0, 0, 0);
@@ -29,14 +28,8 @@ function getDueDateLabel(date: Date, isCompleted: boolean) {
   const dueDate = new Date(date);
   dueDate.setHours(0, 0, 0, 0);
 
-  if (dueDate.getTime() < today.getTime()) {
-    return "Просрочено";
-  }
-
-  if (dueDate.getTime() === today.getTime()) {
-    return "На сегодня";
-  }
-
+  if (dueDate.getTime() < today.getTime()) return "Просрочено";
+  if (dueDate.getTime() === today.getTime()) return "На сегодня";
   return "Запланировано";
 }
 
@@ -45,18 +38,12 @@ export default async function RemindersPage() {
 
   const [cars, reminders] = await Promise.all([
     prisma.car.findMany({
-      where: {
-        userId,
-      },
+      where: { userId },
       orderBy: [{ brand: "asc" }, { model: "asc" }, { year: "desc" }],
     }),
     prisma.reminder.findMany({
-      where: {
-        userId,
-      },
-      include: {
-        car: true,
-      },
+      where: { userId },
+      include: { car: true },
       orderBy: [{ isCompleted: "asc" }, { dueDate: "asc" }, { createdAt: "desc" }],
     }),
   ]);
@@ -65,49 +52,40 @@ export default async function RemindersPage() {
   const completedCount = reminders.length - activeCount;
 
   return (
-    <main className="min-h-screen bg-slate-50 px-4 py-10">
-      <div className="mx-auto max-w-7xl space-y-8">
-        <div className="flex flex-col gap-4 rounded-[2rem] border border-slate-200 bg-white p-8 shadow-sm md:flex-row md:items-center md:justify-between">
-          <div className="space-y-2">
-            <p className="text-sm font-medium uppercase tracking-[0.24em] text-slate-500">
-              Напоминания
-            </p>
-            <h1 className="text-3xl font-semibold tracking-tight text-slate-950">
-              Контроль важных событий
-            </h1>
-            <p className="max-w-2xl text-sm leading-6 text-slate-600">
-              Создавайте напоминания по обслуживанию, страховке и другим задачам для своих
-              автомобилей. Здесь отображаются только ваши записи.
-            </p>
-          </div>
+    <AppShell
+      currentSection="reminders"
+      description="Создавайте напоминания по обслуживанию, страховке и другим важным событиям. Пользователь видит и редактирует только свои записи."
+      eyebrow="Напоминания"
+      title="Контроль важных событий"
+    >
+      {cars.length === 0 ? (
+        <section className="rounded-[2rem] border border-dashed border-slate-300 bg-white/92 p-10 text-center shadow-[0_18px_60px_-40px_rgba(15,23,42,0.35)]">
+          <h2 className="text-2xl font-semibold text-slate-950">Сначала добавьте автомобиль</h2>
+          <p className="mt-2 text-sm leading-7 text-slate-600">
+            Напоминания привязываются к автомобилям, поэтому сначала создайте хотя бы одну
+            карточку автомобиля.
+          </p>
+          <Link className={cn(buttonVariants({ className: "mt-5 rounded-2xl" }))} href="/cars">
+            Перейти к автомобилям
+          </Link>
+        </section>
+      ) : (
+        <>
+          <section className="grid gap-4 md:grid-cols-2">
+            <article className="rounded-[2rem] border border-white/70 bg-white/92 p-6 shadow-[0_18px_60px_-40px_rgba(15,23,42,0.35)]">
+              <p className="text-sm font-medium uppercase tracking-[0.22em] text-slate-500">
+                Активные
+              </p>
+              <p className="mt-3 text-4xl font-semibold text-slate-950">{activeCount}</p>
+            </article>
+            <article className="rounded-[2rem] border border-white/70 bg-white/92 p-6 shadow-[0_18px_60px_-40px_rgba(15,23,42,0.35)]">
+              <p className="text-sm font-medium uppercase tracking-[0.22em] text-slate-500">
+                Выполненные
+              </p>
+              <p className="mt-3 text-4xl font-semibold text-slate-950">{completedCount}</p>
+            </article>
+          </section>
 
-          <div className="flex flex-wrap gap-3">
-            <Link
-              className={cn(buttonVariants({ variant: "outline", className: "rounded-2xl" }))}
-              href="/dashboard"
-            >
-              Назад в кабинет
-            </Link>
-          </div>
-        </div>
-
-        {cars.length === 0 ? (
-          <div className="rounded-3xl border border-dashed border-slate-300 bg-white p-10 text-center shadow-sm">
-            <h2 className="text-2xl font-semibold text-slate-950">
-              Сначала добавьте автомобиль
-            </h2>
-            <p className="mt-2 text-sm leading-6 text-slate-600">
-              Напоминания привязываются к автомобилям, поэтому сначала создайте хотя бы одну
-              карточку автомобиля.
-            </p>
-            <Link
-              className={cn(buttonVariants({ className: "mt-5 rounded-2xl" }))}
-              href="/cars"
-            >
-              Перейти к автомобилям
-            </Link>
-          </div>
-        ) : (
           <div className="grid gap-8 xl:grid-cols-[420px_minmax(0,1fr)]">
             <div className="space-y-8">
               <ReminderForm
@@ -117,67 +95,36 @@ export default async function RemindersPage() {
                 submitLabel="Добавить напоминание"
                 title="Новое напоминание"
               />
-
-              <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
-                <div className="mb-4 space-y-2">
-                  <h2 className="text-2xl font-semibold tracking-tight text-slate-950">
-                    Сводка
-                  </h2>
-                  <p className="text-sm leading-6 text-slate-600">
-                    Быстрый обзор по активным и выполненным напоминаниям.
-                  </p>
-                </div>
-
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <article className="rounded-2xl bg-slate-50 px-4 py-4">
-                    <p className="text-sm font-medium text-slate-500">Активные</p>
-                    <p className="mt-2 text-2xl font-semibold text-slate-950">{activeCount}</p>
-                  </article>
-                  <article className="rounded-2xl bg-slate-50 px-4 py-4">
-                    <p className="text-sm font-medium text-slate-500">Выполненные</p>
-                    <p className="mt-2 text-2xl font-semibold text-slate-950">{completedCount}</p>
-                  </article>
-                </div>
-              </section>
             </div>
 
             <section className="space-y-4">
-              <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-                  <div>
-                    <h2 className="text-2xl font-semibold tracking-tight text-slate-950">
-                      Список напоминаний
-                    </h2>
-                    <p className="text-sm leading-6 text-slate-600">
-                      {reminders.length === 0
-                        ? "У вас пока нет напоминаний."
-                        : `Всего записей: ${reminders.length}. Активных: ${activeCount}.`}
-                    </p>
-                  </div>
-                </div>
+              <div className="rounded-[2rem] border border-white/70 bg-white/92 p-6 shadow-[0_18px_60px_-40px_rgba(15,23,42,0.35)]">
+                <h2 className="text-2xl font-semibold tracking-tight text-slate-950">
+                  Список напоминаний
+                </h2>
+                <p className="mt-2 text-sm leading-7 text-slate-600">
+                  {reminders.length === 0
+                    ? "У вас пока нет напоминаний."
+                    : `Всего записей: ${reminders.length}. Активных: ${activeCount}.`}
+                </p>
               </div>
 
               {reminders.length === 0 ? (
-                <div className="rounded-3xl border border-dashed border-slate-300 bg-white p-10 text-center shadow-sm">
-                  <h3 className="text-xl font-semibold text-slate-950">
-                    Напоминаний пока нет
-                  </h3>
-                  <p className="mt-2 text-sm leading-6 text-slate-600">
+                <div className="rounded-[2rem] border border-dashed border-slate-300 bg-white/92 p-10 text-center shadow-[0_18px_60px_-40px_rgba(15,23,42,0.35)]">
+                  <h3 className="text-xl font-semibold text-slate-950">Напоминаний пока нет</h3>
+                  <p className="mt-2 text-sm leading-7 text-slate-600">
                     Добавьте первое напоминание, чтобы отслеживать важные события по автомобилю.
                   </p>
                 </div>
               ) : (
                 <div className="grid gap-4">
                   {reminders.map((reminder) => {
-                    const statusLabel = getDueDateLabel(
-                      reminder.dueDate,
-                      reminder.isCompleted,
-                    );
+                    const statusLabel = getDueDateLabel(reminder.dueDate, reminder.isCompleted);
 
                     return (
                       <article
                         key={reminder.id}
-                        className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm"
+                        className="rounded-[2rem] border border-white/70 bg-white/92 p-6 shadow-[0_18px_60px_-40px_rgba(15,23,42,0.35)]"
                       >
                         <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
                           <div className="space-y-3">
@@ -235,9 +182,7 @@ export default async function RemindersPage() {
                               action={toggleReminderCompletion.bind(null, reminder.id)}
                               isCompleted={reminder.isCompleted}
                             />
-                            <DeleteReminderButton
-                              action={deleteReminder.bind(null, reminder.id)}
-                            />
+                            <DeleteReminderButton action={deleteReminder.bind(null, reminder.id)} />
                           </div>
                         </div>
                       </article>
@@ -247,8 +192,8 @@ export default async function RemindersPage() {
               )}
             </section>
           </div>
-        )}
-      </div>
-    </main>
+        </>
+      )}
+    </AppShell>
   );
 }

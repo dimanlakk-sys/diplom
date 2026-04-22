@@ -6,11 +6,11 @@ import { useFormStatus } from "react-dom";
 import { ExpenseType } from "@prisma/client";
 
 import { Button, buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import {
   expenseTypeOptions,
   type ExpenseFormState,
 } from "@/server/validations/expense";
-import { cn } from "@/lib/utils";
 
 type ExpenseFormProps = {
   action: (state: ExpenseFormState, formData: FormData) => Promise<ExpenseFormState>;
@@ -65,7 +65,7 @@ export function ExpenseForm({
   const [state, formAction] = useActionState(action, initialState);
 
   return (
-    <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
+    <div className="rounded-[2rem] border border-white/70 bg-white/92 p-6 shadow-[0_18px_60px_-40px_rgba(15,23,42,0.35)]">
       <div className="mb-6 space-y-2">
         <h2 className="text-2xl font-semibold tracking-tight text-slate-950">{title}</h2>
         <p className="text-sm leading-6 text-slate-600">{description}</p>
@@ -78,7 +78,7 @@ export function ExpenseForm({
               Тип расхода
             </label>
             <select
-              className="h-11 w-full rounded-2xl border border-slate-200 bg-white px-4 text-sm outline-none transition focus:border-slate-400"
+              className="h-11 w-full rounded-2xl border border-slate-200 bg-white px-4 text-sm outline-none transition focus:border-slate-400 focus:ring-4 focus:ring-sky-100"
               defaultValue={initialValues?.type ?? ""}
               id="type"
               name="type"
@@ -99,7 +99,7 @@ export function ExpenseForm({
               Автомобиль
             </label>
             <select
-              className="h-11 w-full rounded-2xl border border-slate-200 bg-white px-4 text-sm outline-none transition focus:border-slate-400"
+              className="h-11 w-full rounded-2xl border border-slate-200 bg-white px-4 text-sm outline-none transition focus:border-slate-400 focus:ring-4 focus:ring-sky-100"
               defaultValue={initialValues?.carId ?? ""}
               id="carId"
               name="carId"
@@ -120,7 +120,7 @@ export function ExpenseForm({
               Дата
             </label>
             <input
-              className="h-11 w-full rounded-2xl border border-slate-200 bg-white px-4 text-sm outline-none transition focus:border-slate-400"
+              className="h-11 w-full rounded-2xl border border-slate-200 bg-white px-4 text-sm outline-none transition focus:border-slate-400 focus:ring-4 focus:ring-sky-100"
               defaultValue={initialValues?.date ?? ""}
               id="date"
               name="date"
@@ -135,7 +135,7 @@ export function ExpenseForm({
               Сумма
             </label>
             <input
-              className="h-11 w-full rounded-2xl border border-slate-200 bg-white px-4 text-sm outline-none transition focus:border-slate-400"
+              className="h-11 w-full rounded-2xl border border-slate-200 bg-white px-4 text-sm outline-none transition focus:border-slate-400 focus:ring-4 focus:ring-sky-100"
               defaultValue={initialValues?.amount ?? ""}
               id="amount"
               inputMode="decimal"
@@ -153,7 +153,7 @@ export function ExpenseForm({
             Описание
           </label>
           <textarea
-            className="min-h-28 w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-slate-400"
+            className="min-h-28 w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-slate-400 focus:ring-4 focus:ring-sky-100"
             defaultValue={initialValues?.description ?? ""}
             id="description"
             name="description"

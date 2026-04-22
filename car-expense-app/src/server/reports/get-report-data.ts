@@ -1,6 +1,7 @@
 import { ExpenseType } from "@prisma/client";
 
 import { prisma } from "@/lib/prisma";
+import { getExpenseTypeLabel } from "@/server/validations/expense";
 import type { ReportFilters, ReportPeriod } from "@/server/validations/report";
 
 type DateRange = {
@@ -33,27 +34,24 @@ export type ReportData = {
   hasData: boolean;
 };
 
-const expenseTypeLabels: Record<ExpenseType, string> = {
-  REPAIR: "Ремонт",
-  MAINTENANCE: "Техническое обслуживание",
-  INSURANCE: "Страхование",
-  TAX: "Налог",
-  OTHER: "Прочее",
-};
-
 function getQuarterStartMonth(month: number) {
   return Math.floor(month / 3) * 3;
 }
 
-function getRangeForPeriod(period: ReportPeriod, dateFrom?: string, dateTo?: string): DateRange {
+export function getRangeForPeriod(
+  period: ReportPeriod,
+  dateFrom?: string,
+  dateTo?: string,
+): DateRange {
   const now = new Date();
   const currentYear = now.getFullYear();
   const currentMonth = now.getMonth();
 
   if (period === "custom" && dateFrom && dateTo) {
-    const start = new Date(`${dateFrom}T00:00:00.000`);
-    const end = new Date(`${dateTo}T23:59:59.999`);
-    return { start, end };
+    return {
+      start: new Date(`${dateFrom}T00:00:00.000`),
+      end: new Date(`${dateTo}T23:59:59.999`),
+    };
   }
 
   if (period === "year") {
@@ -129,7 +127,7 @@ export async function getReportData(userId: string, filters: ReportFilters): Pro
 
     const currentBreakdown = breakdownMap.get(expense.type) ?? {
       type: expense.type,
-      label: expenseTypeLabels[expense.type],
+      label: getExpenseTypeLabel(expense.type),
       amount: 0,
       count: 0,
     };
@@ -147,17 +145,14 @@ export async function getReportData(userId: string, filters: ReportFilters): Pro
     }
   }
 
-  const breakdown = Array.from(breakdownMap.values()).sort((a, b) => b.amount - a.amount);
-  const monthly = Array.from(monthlyMap.values());
-
   return {
     filters,
     range,
     totalAmount,
     expenseCount,
     averageAmount,
-    breakdown,
-    monthly,
+    breakdown: Array.from(breakdownMap.values()).sort((a, b) => b.amount - a.amount),
+    monthly: Array.from(monthlyMap.values()),
     hasData: expenses.length > 0,
   };
 }

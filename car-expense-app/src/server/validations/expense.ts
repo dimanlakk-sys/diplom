@@ -9,6 +9,14 @@ export const expenseTypeOptions = [
   { value: ExpenseType.OTHER, label: "Прочее" },
 ] as const;
 
+const expenseTypeLabelMap = new Map(
+  expenseTypeOptions.map((option) => [option.value, option.label]),
+);
+
+export function getExpenseTypeLabel(type: ExpenseType) {
+  return expenseTypeLabelMap.get(type) ?? type;
+}
+
 export const expenseFormSchema = z.object({
   type: z.nativeEnum(ExpenseType, {
     error: "Выберите тип расхода.",
@@ -22,7 +30,10 @@ export const expenseFormSchema = z.object({
     .string()
     .trim()
     .min(1, "Укажите сумму расхода.")
-    .refine((value) => /^\d+(\.\d{1,2})?$/.test(value), "Введите корректную сумму, например 1250.50."),
+    .refine(
+      (value) => /^\d+(\.\d{1,2})?$/.test(value),
+      "Введите корректную сумму, например 1250.50.",
+    ),
   description: z
     .string()
     .trim()
