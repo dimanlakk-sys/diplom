@@ -3,13 +3,13 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
+import { requireUserId } from "@/lib/auth-helpers";
+import { prisma } from "@/lib/prisma";
 import {
   expenseFormSchema,
   normalizeExpenseValues,
   type ExpenseFormState,
-} from "@/lib/expense-validation";
-import { prisma } from "@/lib/prisma";
-import { requireUserId } from "@/lib/auth-helpers";
+} from "@/server/validations/expense";
 
 async function ensureUserOwnsCar(userId: string, carId: string) {
   const car = await prisma.car.findFirst({

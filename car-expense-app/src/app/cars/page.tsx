@@ -4,9 +4,9 @@ import { getServerSession } from "next-auth";
 import { CarForm } from "@/components/cars/car-form";
 import { DeleteCarButton } from "@/components/cars/delete-car-button";
 import { buttonVariants } from "@/components/ui/button";
-import { createCar, deleteCar } from "@/app/cars/actions";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { createCar, deleteCar } from "@/server/actions/cars";
 import { cn } from "@/lib/utils";
 
 export default async function CarsPage() {

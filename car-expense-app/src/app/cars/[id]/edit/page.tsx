@@ -3,8 +3,8 @@ import { notFound } from "next/navigation";
 
 import { CarForm } from "@/components/cars/car-form";
 import { buttonVariants } from "@/components/ui/button";
-import { updateCar } from "@/app/cars/actions";
 import { prisma } from "@/lib/prisma";
+import { updateCar } from "@/server/actions/cars";
 import { requireUserId } from "@/lib/auth-helpers";
 import { cn } from "@/lib/utils";
 

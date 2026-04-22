@@ -9,7 +9,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import {
   expenseTypeOptions,
   type ExpenseFormState,
-} from "@/lib/expense-validation";
+} from "@/server/validations/expense";
 import { cn } from "@/lib/utils";
 
 type ExpenseFormProps = {

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useFormStatus } from "react-dom";
 
 import { Button, buttonVariants } from "@/components/ui/button";
-import type { CarFormState } from "@/lib/car-validation";
+import type { CarFormState } from "@/server/validations/car";
 import { cn } from "@/lib/utils";
 
 type CarFormProps = {

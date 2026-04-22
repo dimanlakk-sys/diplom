@@ -4,13 +4,13 @@ import { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
+import { requireUserId } from "@/lib/auth-helpers";
+import { prisma } from "@/lib/prisma";
 import {
   carFormSchema,
   normalizeCarValues,
   type CarFormState,
-} from "@/lib/car-validation";
-import { prisma } from "@/lib/prisma";
-import { requireUserId } from "@/lib/auth-helpers";
+} from "@/server/validations/car";
 
 function uniqueConstraintMessage(error: Prisma.PrismaClientKnownRequestError) {
   const target = Array.isArray(error.meta?.target) ? error.meta.target.join(",") : "";

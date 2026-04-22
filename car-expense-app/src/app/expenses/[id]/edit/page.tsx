@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { updateExpense } from "@/app/expenses/actions";
 import { ExpenseForm } from "@/components/expenses/expense-form";
 import { buttonVariants } from "@/components/ui/button";
 import { requireUserId } from "@/lib/auth-helpers";
 import { prisma } from "@/lib/prisma";
+import { updateExpense } from "@/server/actions/expenses";
 import { cn } from "@/lib/utils";
 
 type EditExpensePageProps = {

@@ -1,16 +1,16 @@
 import Link from "next/link";
 import { ExpenseType } from "@prisma/client";
 
-import { createExpense, deleteExpense } from "@/app/expenses/actions";
 import { ExpenseForm } from "@/components/expenses/expense-form";
 import { DeleteExpenseButton } from "@/components/expenses/delete-expense-button";
 import { buttonVariants } from "@/components/ui/button";
 import { requireUserId } from "@/lib/auth-helpers";
+import { prisma } from "@/lib/prisma";
+import { createExpense, deleteExpense } from "@/server/actions/expenses";
 import {
   expenseFilterSchema,
   expenseTypeOptions,
-} from "@/lib/expense-validation";
-import { prisma } from "@/lib/prisma";
+} from "@/server/validations/expense";
 import { cn } from "@/lib/utils";
 
 type ExpensesPageProps = {
