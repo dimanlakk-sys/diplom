@@ -1,12 +1,15 @@
 import Link from "next/link";
-import { startOfMonth, endOfMonth } from "date-fns";
+import { endOfMonth, startOfMonth } from "date-fns";
 
 import { AppShell } from "@/components/layout/app-shell";
+import { ReportsCharts } from "@/components/reports/reports-charts";
 import { buttonVariants } from "@/components/ui/button";
 import { requireUserId } from "@/lib/auth-helpers";
 import { prisma } from "@/lib/prisma";
 import { cn } from "@/lib/utils";
+import { getReportData } from "@/server/reports/get-report-data";
 import { getUpcomingReminders } from "@/server/reminders/get-upcoming-reminders";
+import { getExpenseTypeLabel } from "@/server/validations/expense";
 import { getReminderTypeLabel } from "@/server/validations/reminder";
 
 const currencyFormatter = new Intl.NumberFormat("ru-RU", {
@@ -14,26 +17,26 @@ const currencyFormatter = new Intl.NumberFormat("ru-RU", {
   currency: "RUB",
 });
 
-const quickLinks = [
-  {
-    href: "/cars",
-    title: "Автомобили",
-    description: "Добавляйте автомобили, обновляйте карточки и поддерживайте актуальный список.",
-  },
+const quickActions = [
   {
     href: "/expenses",
-    title: "Расходы",
-    description: "Фиксируйте расходы, используйте фильтры и выгружайте данные в CSV.",
+    title: "Добавить расход",
+    description: "Перейти к учету расходов",
   },
   {
-    href: "/reports",
-    title: "Отчеты",
-    description: "Анализируйте статистику, диаграммы и итоговые показатели за период.",
+    href: "/cars",
+    title: "Добавить автомобиль",
+    description: "Создать новую карточку автомобиля",
   },
   {
     href: "/reminders",
-    title: "Напоминания",
-    description: "Контролируйте ближайшие задачи по обслуживанию, страховке и налогам.",
+    title: "Создать напоминание",
+    description: "Запланировать важное событие",
+  },
+  {
+    href: "/reports",
+    title: "Открыть отчет",
+    description: "Посмотреть аналитику и графики",
   },
 ];
 
@@ -82,7 +85,15 @@ export default async function DashboardPage() {
   const monthStart = startOfMonth(new Date());
   const monthEnd = endOfMonth(new Date());
 
-  const [carsCount, expensesCount, monthlyExpenses, upcomingReminders] = await Promise.all([
+  const [
+    carsCount,
+    expensesCount,
+    monthlyExpenses,
+    activeRemindersCount,
+    upcomingReminders,
+    latestExpenses,
+    dashboardReport,
+  ] = await Promise.all([
     prisma.car.count({
       where: { userId },
     }),
@@ -101,27 +112,35 @@ export default async function DashboardPage() {
         amount: true,
       },
     }),
+    prisma.reminder.count({
+      where: {
+        userId,
+        isCompleted: false,
+      },
+    }),
     getUpcomingReminders(userId, 5),
+    prisma.expense.findMany({
+      where: { userId },
+      include: {
+        car: true,
+      },
+      orderBy: [{ date: "desc" }, { createdAt: "desc" }],
+      take: 5,
+    }),
+    getReportData(userId, { period: "year" }),
   ]);
-
-  const activeRemindersCount = await prisma.reminder.count({
-    where: {
-      userId,
-      isCompleted: false,
-    },
-  });
 
   const monthlyTotal = Number(monthlyExpenses._sum.amount ?? 0);
 
   return (
     <AppShell
       currentSection="dashboard"
-      description="Главная страница собрана для демонстрации на защите: здесь видны основные показатели, быстрые переходы и ближайшие напоминания."
+      description="Сводная панель для демонстрации ключевых показателей, аналитики, последних расходов и ближайших напоминаний."
       eyebrow="Кабинет"
-      title="Панель управления"
+      title="Дашборд"
     >
       <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        <article className="rounded-[2rem] border border-white/70 bg-white/92 p-6 shadow-[0_18px_60px_-40px_rgba(15,23,42,0.35)]">
+        <article className="surface-card p-6">
           <p className="text-sm font-medium uppercase tracking-[0.22em] text-slate-500">
             Автомобили
           </p>
@@ -131,17 +150,17 @@ export default async function DashboardPage() {
           </p>
         </article>
 
-        <article className="rounded-[2rem] border border-white/70 bg-white/92 p-6 shadow-[0_18px_60px_-40px_rgba(15,23,42,0.35)]">
+        <article className="surface-card p-6">
           <p className="text-sm font-medium uppercase tracking-[0.22em] text-slate-500">
             Расходы
           </p>
           <p className="mt-3 text-4xl font-semibold text-slate-950">{expensesCount}</p>
           <p className="mt-2 text-sm leading-6 text-slate-600">
-            Общее количество записей о расходах в системе.
+            Общее количество записей о расходах.
           </p>
         </article>
 
-        <article className="rounded-[2rem] border border-white/70 bg-white/92 p-6 shadow-[0_18px_60px_-40px_rgba(15,23,42,0.35)]">
+        <article className="surface-card p-6">
           <p className="text-sm font-medium uppercase tracking-[0.22em] text-slate-500">
             За текущий месяц
           </p>
@@ -153,36 +172,91 @@ export default async function DashboardPage() {
           </p>
         </article>
 
-        <article className="rounded-[2rem] border border-white/70 bg-white/92 p-6 shadow-[0_18px_60px_-40px_rgba(15,23,42,0.35)]">
+        <article className="surface-card p-6">
           <p className="text-sm font-medium uppercase tracking-[0.22em] text-slate-500">
             Активные напоминания
           </p>
           <p className="mt-3 text-4xl font-semibold text-slate-950">{activeRemindersCount}</p>
           <p className="mt-2 text-sm leading-6 text-slate-600">
-            Важные задачи, которые еще не отмечены как выполненные.
+            Важные задачи, которые еще не выполнены.
           </p>
         </article>
       </section>
 
-      <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        {quickLinks.map((item) => (
-          <article
-            key={item.href}
-            className="rounded-[2rem] border border-white/70 bg-white/92 p-6 shadow-[0_18px_60px_-40px_rgba(15,23,42,0.35)]"
-          >
-            <h2 className="text-xl font-semibold text-slate-950">{item.title}</h2>
-            <p className="mt-3 text-sm leading-7 text-slate-600">{item.description}</p>
-            <Link
-              className={cn(buttonVariants({ className: "mt-5 rounded-2xl" }))}
-              href={item.href}
-            >
-              Открыть раздел
-            </Link>
-          </article>
-        ))}
+      <section className="grid gap-4 xl:grid-cols-[1.1fr_0.9fr]">
+        <div className="surface-card p-6 md:p-7">
+          <div className="mb-5 space-y-2">
+            <p className="text-sm font-medium uppercase tracking-[0.22em] text-slate-500">
+              Быстрые действия
+            </p>
+            <h2 className="text-2xl font-semibold tracking-tight text-slate-950">
+              Полезные сценарии
+            </h2>
+            <p className="text-sm leading-7 text-slate-600">
+              Короткие переходы для основных действий в приложении.
+            </p>
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            {quickActions.map((item) => (
+              <Link
+                key={item.href}
+                className="surface-soft block px-5 py-4 transition hover:border-slate-300 hover:bg-white"
+                href={item.href}
+              >
+                <p className="text-base font-semibold text-slate-950">{item.title}</p>
+                <p className="mt-2 text-sm leading-6 text-slate-600">{item.description}</p>
+              </Link>
+            ))}
+          </div>
+        </div>
+
+        <div className="surface-card p-6 md:p-7">
+          <div className="mb-5 space-y-2">
+            <p className="text-sm font-medium uppercase tracking-[0.22em] text-slate-500">
+              Последние расходы
+            </p>
+            <h2 className="text-2xl font-semibold tracking-tight text-slate-950">
+              Недавние записи
+            </h2>
+          </div>
+
+          {latestExpenses.length === 0 ? (
+            <div className="surface-soft p-8 text-center">
+              <p className="text-sm leading-7 text-slate-600">
+                Расходов пока нет. Добавьте первую запись, чтобы она появилась здесь.
+              </p>
+            </div>
+          ) : (
+            <div className="grid gap-3">
+              {latestExpenses.map((expense) => (
+                <article key={expense.id} className="surface-soft px-4 py-4">
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="space-y-1">
+                      <p className="text-sm font-semibold text-slate-950">
+                        {getExpenseTypeLabel(expense.type)}
+                      </p>
+                      <p className="text-sm text-slate-600">
+                        {expense.car.brand} {expense.car.model} ({expense.car.year})
+                      </p>
+                      <p className="text-xs uppercase tracking-[0.16em] text-slate-500">
+                        {formatDate(expense.date)}
+                      </p>
+                    </div>
+                    <p className="text-sm font-semibold text-slate-950">
+                      {currencyFormatter.format(Number(expense.amount))}
+                    </p>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+        </div>
       </section>
 
-      <section className="rounded-[2rem] border border-white/70 bg-white/92 p-6 shadow-[0_18px_60px_-40px_rgba(15,23,42,0.35)] md:p-8">
+      <ReportsCharts breakdown={dashboardReport.breakdown} monthly={dashboardReport.monthly} />
+
+      <section className="surface-card p-6 md:p-8">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div className="space-y-2">
             <p className="text-sm font-medium uppercase tracking-[0.24em] text-slate-500">
@@ -192,8 +266,7 @@ export default async function DashboardPage() {
               Ближайшие задачи
             </h2>
             <p className="max-w-2xl text-sm leading-7 text-slate-600">
-              Блок помогает быстро показать преподавателю, что приложение контролирует важные
-              события по автомобилю и выводит актуальные напоминания пользователя.
+              Здесь отображаются активные напоминания пользователя, которые важно показать на защите.
             </p>
           </div>
 
@@ -206,20 +279,16 @@ export default async function DashboardPage() {
         </div>
 
         {upcomingReminders.length === 0 ? (
-          <div className="mt-6 rounded-[1.75rem] border border-dashed border-slate-300 bg-slate-50 p-10 text-center">
+          <div className="surface-soft mt-6 p-10 text-center">
             <h3 className="text-xl font-semibold text-slate-950">Активных напоминаний пока нет</h3>
             <p className="mt-2 text-sm leading-7 text-slate-600">
-              Добавьте первое напоминание, чтобы показывать ближайшие задачи прямо на главной
-              странице.
+              Добавьте первое напоминание, чтобы видеть ближайшие задачи прямо на дашборде.
             </p>
           </div>
         ) : (
           <div className="mt-6 grid gap-4">
             {upcomingReminders.map((reminder) => (
-              <article
-                key={reminder.id}
-                className="rounded-[1.75rem] bg-slate-50 px-5 py-5"
-              >
+              <article key={reminder.id} className="surface-soft px-5 py-5">
                 <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
                   <div className="space-y-3">
                     <div className="flex flex-wrap items-center gap-3">

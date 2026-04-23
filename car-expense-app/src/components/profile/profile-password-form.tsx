@@ -31,13 +31,13 @@ export function ProfilePasswordForm() {
   const [state, formAction] = useActionState(updateProfilePassword, initialState);
 
   return (
-    <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
+    <section className="surface-card p-6 md:p-7">
       <div className="mb-6 space-y-2">
         <h2 className="text-2xl font-semibold tracking-tight text-slate-950">
-          Изменение пароля
+          Смена пароля
         </h2>
-        <p className="text-sm leading-6 text-slate-600">
-          Для безопасности укажите текущий пароль и задайте новый.
+        <p className="text-sm leading-7 text-slate-600">
+          Для безопасности введите текущий пароль и укажите новый.
         </p>
       </div>
 
@@ -47,7 +47,7 @@ export function ProfilePasswordForm() {
             Текущий пароль
           </label>
           <input
-            className="h-11 w-full rounded-2xl border border-slate-200 bg-white px-4 text-sm outline-none transition focus:border-slate-400"
+            className="h-11 w-full rounded-2xl border border-slate-200 bg-white px-4 text-sm outline-none transition focus:border-slate-400 focus:ring-4 focus:ring-slate-100"
             id="currentPassword"
             name="currentPassword"
             required
@@ -61,7 +61,7 @@ export function ProfilePasswordForm() {
             Новый пароль
           </label>
           <input
-            className="h-11 w-full rounded-2xl border border-slate-200 bg-white px-4 text-sm outline-none transition focus:border-slate-400"
+            className="h-11 w-full rounded-2xl border border-slate-200 bg-white px-4 text-sm outline-none transition focus:border-slate-400 focus:ring-4 focus:ring-slate-100"
             id="newPassword"
             name="newPassword"
             required
@@ -75,7 +75,7 @@ export function ProfilePasswordForm() {
             Подтверждение нового пароля
           </label>
           <input
-            className="h-11 w-full rounded-2xl border border-slate-200 bg-white px-4 text-sm outline-none transition focus:border-slate-400"
+            className="h-11 w-full rounded-2xl border border-slate-200 bg-white px-4 text-sm outline-none transition focus:border-slate-400 focus:ring-4 focus:ring-slate-100"
             id="confirmPassword"
             name="confirmPassword"
             required

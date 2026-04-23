@@ -10,17 +10,17 @@ import { prisma } from "@/lib/prisma";
 import { cn } from "@/lib/utils";
 import { createExpense, deleteExpense } from "@/server/actions/expenses";
 import {
-  expenseFilterSchema,
   expenseTypeOptions,
   getExpenseTypeLabel,
+  parseExpenseFilters,
 } from "@/server/validations/expense";
 
 type ExpensesPageProps = {
   searchParams: Promise<{
-    carId?: string;
-    type?: ExpenseType;
-    dateFrom?: string;
-    dateTo?: string;
+    carId?: string | string[];
+    type?: ExpenseType | string | string[];
+    dateFrom?: string | string[];
+    dateTo?: string | string[];
   }>;
 };
 
@@ -32,7 +32,7 @@ const currencyFormatter = new Intl.NumberFormat("ru-RU", {
 export default async function ExpensesPage({ searchParams }: ExpensesPageProps) {
   const userId = await requireUserId();
   const rawSearchParams = await searchParams;
-  const filters = expenseFilterSchema.parse(rawSearchParams);
+  const filters = parseExpenseFilters(rawSearchParams);
   const exportParams = new URLSearchParams();
 
   if (filters.carId) exportParams.set("carId", filters.carId);

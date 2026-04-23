@@ -31,13 +31,13 @@ export function ProfileNameForm({ name }: { name: string }) {
   const [state, formAction] = useActionState(updateProfileName, initialState);
 
   return (
-    <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
+    <section className="surface-card p-6 md:p-7">
       <div className="mb-6 space-y-2">
         <h2 className="text-2xl font-semibold tracking-tight text-slate-950">
-          Изменение имени
+          Данные пользователя
         </h2>
-        <p className="text-sm leading-6 text-slate-600">
-          Обновите имя, которое будет использоваться в вашем профиле.
+        <p className="text-sm leading-7 text-slate-600">
+          Обновите имя, которое отображается в вашем профиле и на внутренних страницах.
         </p>
       </div>
 
@@ -47,7 +47,7 @@ export function ProfileNameForm({ name }: { name: string }) {
             Имя пользователя
           </label>
           <input
-            className="h-11 w-full rounded-2xl border border-slate-200 bg-white px-4 text-sm outline-none transition focus:border-slate-400"
+            className="h-11 w-full rounded-2xl border border-slate-200 bg-white px-4 text-sm outline-none transition focus:border-slate-400 focus:ring-4 focus:ring-slate-100"
             defaultValue={name}
             id="name"
             name="name"

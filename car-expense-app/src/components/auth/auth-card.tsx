@@ -19,14 +19,14 @@ export function AuthCard({
   children,
 }: AuthCardProps) {
   return (
-    <div className="w-full max-w-md rounded-[2rem] border border-white/70 bg-white/92 p-8 shadow-[0_24px_90px_-40px_rgba(15,23,42,0.45)] backdrop-blur md:p-10">
+    <div className="surface-card w-full max-w-md p-8 md:p-10">
       <div className="mb-8 space-y-3">
-        <p className="text-sm font-medium uppercase tracking-[0.28em] text-slate-500">
+        <p className="text-xs font-semibold uppercase tracking-[0.24em] text-slate-500">
           Дипломный проект
         </p>
         <div className="space-y-2">
           <h1 className="text-3xl font-semibold tracking-tight text-slate-950">{title}</h1>
-          <p className="text-sm leading-6 text-slate-600">{description}</p>
+          <p className="text-sm leading-7 text-slate-600">{description}</p>
         </div>
       </div>
 
@@ -34,7 +34,7 @@ export function AuthCard({
 
       <p className="mt-6 text-sm text-slate-600">
         {footerText}{" "}
-        <Link className="font-semibold text-slate-950 hover:underline" href={footerHref}>
+        <Link className="font-semibold text-[#24334d] hover:underline" href={footerHref}>
           {footerLinkLabel}
         </Link>
       </p>

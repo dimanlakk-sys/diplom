@@ -9,6 +9,8 @@ export const expenseTypeOptions = [
   { value: ExpenseType.OTHER, label: "Прочее" },
 ] as const;
 
+const expenseTypeValues = new Set<string>(Object.values(ExpenseType));
+
 const expenseTypeLabelMap = new Map(
   expenseTypeOptions.map((option) => [option.value, option.label]),
 );
@@ -75,3 +77,39 @@ export const expenseFilterSchema = z.object({
     .optional()
     .refine((value) => !value || !Number.isNaN(Date.parse(value)), "Некорректная конечная дата."),
 });
+
+export type ExpenseFilters = z.infer<typeof expenseFilterSchema>;
+
+function getSingleQueryValue(value: unknown) {
+  const normalizedValue = Array.isArray(value) ? value[0] : value;
+
+  if (typeof normalizedValue !== "string") {
+    return undefined;
+  }
+
+  const trimmedValue = normalizedValue.trim();
+  return trimmedValue.length > 0 ? trimmedValue : undefined;
+}
+
+function getValidDateQueryValue(value: unknown) {
+  const dateValue = getSingleQueryValue(value);
+
+  if (!dateValue || Number.isNaN(Date.parse(dateValue))) {
+    return undefined;
+  }
+
+  return dateValue;
+}
+
+export function parseExpenseFilters(input: Record<string, unknown>): ExpenseFilters {
+  const rawType = getSingleQueryValue(input.type);
+  const normalizedFilters = {
+    carId: getSingleQueryValue(input.carId),
+    type: rawType && expenseTypeValues.has(rawType) ? (rawType as ExpenseType) : undefined,
+    dateFrom: getValidDateQueryValue(input.dateFrom),
+    dateTo: getValidDateQueryValue(input.dateTo),
+  };
+
+  const parsedFilters = expenseFilterSchema.safeParse(normalizedFilters);
+  return parsedFilters.success ? parsedFilters.data : {};
+}

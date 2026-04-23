@@ -4,8 +4,8 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import {
-  expenseFilterSchema,
   getExpenseTypeLabel,
+  parseExpenseFilters,
 } from "@/server/validations/expense";
 
 function formatDate(date: Date) {
@@ -20,7 +20,7 @@ export async function GET(request: Request) {
   }
 
   const { searchParams } = new URL(request.url);
-  const filters = expenseFilterSchema.parse({
+  const filters = parseExpenseFilters({
     carId: searchParams.get("carId") ?? undefined,
     type: searchParams.get("type") ?? undefined,
     dateFrom: searchParams.get("dateFrom") ?? undefined,

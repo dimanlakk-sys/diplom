@@ -3,6 +3,7 @@ import Link from "next/link";
 import { AppShell } from "@/components/layout/app-shell";
 import { DeleteReminderButton } from "@/components/reminders/delete-reminder-button";
 import { ReminderForm } from "@/components/reminders/reminder-form";
+import { SendReminderEmailsButton } from "@/components/reminders/send-reminder-emails-button";
 import { ToggleReminderStatusButton } from "@/components/reminders/toggle-reminder-status-button";
 import { buttonVariants } from "@/components/ui/button";
 import { requireUserId } from "@/lib/auth-helpers";
@@ -53,6 +54,7 @@ export default async function RemindersPage() {
 
   return (
     <AppShell
+      actions={<SendReminderEmailsButton />}
       currentSection="reminders"
       description="Создавайте напоминания по обслуживанию, страховке и другим важным событиям. Пользователь видит и редактирует только свои записи."
       eyebrow="Напоминания"
