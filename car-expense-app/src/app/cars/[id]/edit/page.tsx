@@ -29,18 +29,19 @@ export default async function EditCarPage({ params }: EditCarPageProps) {
   return (
     <AppShell
       currentSection="cars"
-      description="Измените данные выбранного автомобиля. Редактировать можно только свои записи."
+      description="Измените данные выбранного автомобиля, обновите фото и сохраните профиль в актуальном состоянии."
       eyebrow="Автомобили"
       title="Редактирование автомобиля"
     >
       <CarForm
         action={updateCarAction}
-        cancelHref="/cars"
-        description="Измените поля ниже и сохраните обновленные данные автомобиля."
+        cancelHref={`/cars/${car.id}`}
+        description="Все изменения сразу отразятся в карточке автомобиля, на дашборде и в его профиле."
         initialValues={{
           brand: car.brand,
           model: car.model,
           year: car.year,
+          photoUrl: car.photoUrl,
           vin: car.vin,
           plateNumber: car.plateNumber,
         }}

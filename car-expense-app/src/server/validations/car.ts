@@ -1,5 +1,15 @@
 import { z } from "zod";
 
+const photoUrlSchema = z
+  .string()
+  .trim()
+  .optional()
+  .or(z.literal(""))
+  .refine(
+    (value) => !value || /^https?:\/\/.+/i.test(value),
+    "Укажите корректную ссылку на фото, начинающуюся с http:// или https://.",
+  );
+
 export const carFormSchema = z.object({
   brand: z
     .string()
@@ -16,6 +26,7 @@ export const carFormSchema = z.object({
     .int("Год выпуска должен быть целым числом.")
     .min(1950, "Укажите корректный год выпуска.")
     .max(new Date().getFullYear() + 1, "Год выпуска не должен быть из будущего."),
+  photoUrl: photoUrlSchema,
   vin: z
     .string()
     .trim()
@@ -43,6 +54,7 @@ export function normalizeCarValues(values: CarFormValues) {
     brand: values.brand.trim(),
     model: values.model.trim(),
     year: values.year,
+    photoUrl: values.photoUrl?.trim() ? values.photoUrl.trim() : null,
     vin: values.vin?.trim() ? values.vin.trim().toUpperCase() : null,
     plateNumber: values.plateNumber?.trim()
       ? values.plateNumber.trim().toUpperCase()

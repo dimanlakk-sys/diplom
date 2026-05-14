@@ -1,7 +1,7 @@
 "use client";
 
-import { useActionState } from "react";
 import Link from "next/link";
+import { useActionState } from "react";
 import { useFormStatus } from "react-dom";
 import { ReminderType } from "@prisma/client";
 
@@ -32,6 +32,8 @@ type ReminderFormProps = {
     carId?: string;
   };
   cancelHref?: string;
+  lockCarSelection?: boolean;
+  redirectTo?: string;
 };
 
 const initialState: ReminderFormState = {};
@@ -62,17 +64,25 @@ export function ReminderForm({
   description,
   initialValues,
   cancelHref,
+  lockCarSelection = false,
+  redirectTo,
 }: ReminderFormProps) {
   const [state, formAction] = useActionState(action, initialState);
+  const selectedCar = cars.find((car) => car.id === initialValues?.carId);
 
   return (
-    <div className="rounded-[2rem] border border-white/70 bg-white/92 p-6 shadow-[0_18px_60px_-40px_rgba(15,23,42,0.35)]">
+    <div className="surface-card p-6">
       <div className="mb-6 space-y-2">
         <h2 className="text-2xl font-semibold tracking-tight text-slate-950">{title}</h2>
         <p className="text-sm leading-6 text-slate-600">{description}</p>
       </div>
 
       <form action={formAction} className="space-y-5">
+        {lockCarSelection && initialValues?.carId ? (
+          <input name="carId" type="hidden" value={initialValues.carId} />
+        ) : null}
+        {redirectTo ? <input name="redirectTo" type="hidden" value={redirectTo} /> : null}
+
         <div className="space-y-2">
           <label className="text-sm font-medium text-slate-800" htmlFor="title">
             Название
@@ -111,26 +121,37 @@ export function ReminderForm({
             <FieldError error={state.fieldErrors?.type} />
           </div>
 
-          <div className="space-y-2">
-            <label className="text-sm font-medium text-slate-800" htmlFor="carId">
-              Автомобиль
-            </label>
-            <select
-              className="h-11 w-full rounded-2xl border border-slate-200 bg-white px-4 text-sm outline-none transition focus:border-slate-400 focus:ring-4 focus:ring-sky-100"
-              defaultValue={initialValues?.carId ?? ""}
-              id="carId"
-              name="carId"
-              required
-            >
-              <option value="">Выберите автомобиль</option>
-              {cars.map((car) => (
-                <option key={car.id} value={car.id}>
-                  {car.brand} {car.model} ({car.year})
-                </option>
-              ))}
-            </select>
-            <FieldError error={state.fieldErrors?.carId} />
-          </div>
+          {lockCarSelection ? (
+            <div className="space-y-2">
+              <span className="text-sm font-medium text-slate-800">Автомобиль</span>
+              <div className="flex h-11 items-center rounded-2xl border border-slate-200 bg-slate-50 px-4 text-sm text-slate-700">
+                {selectedCar
+                  ? `${selectedCar.brand} ${selectedCar.model} (${selectedCar.year})`
+                  : "Автомобиль выбран автоматически"}
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-slate-800" htmlFor="carId">
+                Автомобиль
+              </label>
+              <select
+                className="h-11 w-full rounded-2xl border border-slate-200 bg-white px-4 text-sm outline-none transition focus:border-slate-400 focus:ring-4 focus:ring-sky-100"
+                defaultValue={initialValues?.carId ?? ""}
+                id="carId"
+                name="carId"
+                required
+              >
+                <option value="">Выберите автомобиль</option>
+                {cars.map((car) => (
+                  <option key={car.id} value={car.id}>
+                    {car.brand} {car.model} ({car.year})
+                  </option>
+                ))}
+              </select>
+              <FieldError error={state.fieldErrors?.carId} />
+            </div>
+          )}
 
           <div className="space-y-2">
             <label className="text-sm font-medium text-slate-800" htmlFor="dueDate">
@@ -159,8 +180,8 @@ export function ReminderForm({
             <span>
               Уведомлять по email
               <span className="block text-slate-500">
-                При ручном запуске отправки система отправит письмо, если SMTP-настройки
-                заполнены в .env и срок напоминания наступает в ближайшие дни.
+                Письмо будет отправлено, если включены SMTP-настройки и наступит время проверки
+                напоминаний.
               </span>
             </span>
           </label>
@@ -175,7 +196,7 @@ export function ReminderForm({
             <span>
               Отметить как выполненное
               <span className="block text-slate-500">
-                Можно использовать при редактировании уже закрытого напоминания.
+                Полезно при редактировании уже закрытого напоминания.
               </span>
             </span>
           </label>

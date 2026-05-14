@@ -6,6 +6,7 @@ import {
   ChartColumnIncreasing,
   ClipboardList,
   LayoutDashboard,
+  MapPinned,
   ReceiptText,
   UserRound,
 } from "lucide-react";
@@ -20,6 +21,7 @@ type AppSection =
   | "expenses"
   | "reports"
   | "reminders"
+  | "map"
   | "profile";
 
 type AppShellProps = {
@@ -42,6 +44,7 @@ const navItems: Array<{
   { key: "expenses", href: "/expenses", label: "Расходы", icon: <ReceiptText className="size-4" /> },
   { key: "reports", href: "/reports", label: "Отчеты", icon: <ChartColumnIncreasing className="size-4" /> },
   { key: "reminders", href: "/reminders", label: "Напоминания", icon: <ClipboardList className="size-4" /> },
+  { key: "map", href: "/map", label: "Карта сервисов", icon: <MapPinned className="size-4" /> },
   { key: "profile", href: "/profile", label: "Профиль", icon: <UserRound className="size-4" /> },
 ];
 

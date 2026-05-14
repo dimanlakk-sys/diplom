@@ -20,10 +20,21 @@ function uniqueConstraintMessage(error: Prisma.PrismaClientKnownRequestError) {
   }
 
   if (target.includes("plateNumber")) {
-    return "Автомобиль с таким номером уже существует.";
+    return "Автомобиль с таким государственным номером уже существует.";
   }
 
   return "Не удалось сохранить автомобиль из-за ограничения уникальности.";
+}
+
+function parseCarFormData(formData: FormData) {
+  return carFormSchema.safeParse({
+    brand: formData.get("brand"),
+    model: formData.get("model"),
+    year: formData.get("year"),
+    photoUrl: formData.get("photoUrl"),
+    vin: formData.get("vin"),
+    plateNumber: formData.get("plateNumber"),
+  });
 }
 
 export async function createCar(
@@ -31,13 +42,7 @@ export async function createCar(
   formData: FormData,
 ): Promise<CarFormState> {
   const userId = await requireUserId();
-  const parsedValues = carFormSchema.safeParse({
-    brand: formData.get("brand"),
-    model: formData.get("model"),
-    year: formData.get("year"),
-    vin: formData.get("vin"),
-    plateNumber: formData.get("plateNumber"),
-  });
+  const parsedValues = parseCarFormData(formData);
 
   if (!parsedValues.success) {
     return {
@@ -47,12 +52,20 @@ export async function createCar(
   }
 
   try {
-    await prisma.car.create({
+    const car = await prisma.car.create({
       data: {
         ...normalizeCarValues(parsedValues.data),
         userId,
       },
+      select: {
+        id: true,
+      },
     });
+
+    revalidatePath("/cars");
+    revalidatePath("/dashboard");
+    revalidatePath(`/cars/${car.id}`);
+    redirect(`/cars/${car.id}`);
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
       return {
@@ -64,10 +77,6 @@ export async function createCar(
       message: "Не удалось добавить автомобиль. Попробуйте еще раз.",
     };
   }
-
-  revalidatePath("/cars");
-  revalidatePath("/dashboard");
-  redirect("/cars");
 }
 
 export async function updateCar(
@@ -76,13 +85,7 @@ export async function updateCar(
   formData: FormData,
 ): Promise<CarFormState> {
   const userId = await requireUserId();
-  const parsedValues = carFormSchema.safeParse({
-    brand: formData.get("brand"),
-    model: formData.get("model"),
-    year: formData.get("year"),
-    vin: formData.get("vin"),
-    plateNumber: formData.get("plateNumber"),
-  });
+  const parsedValues = parseCarFormData(formData);
 
   if (!parsedValues.success) {
     return {
@@ -114,6 +117,12 @@ export async function updateCar(
       },
       data: normalizeCarValues(parsedValues.data),
     });
+
+    revalidatePath("/cars");
+    revalidatePath(`/cars/${carId}`);
+    revalidatePath(`/cars/${carId}/edit`);
+    revalidatePath("/dashboard");
+    redirect(`/cars/${carId}`);
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
       return {
@@ -125,11 +134,6 @@ export async function updateCar(
       message: "Не удалось обновить автомобиль. Попробуйте еще раз.",
     };
   }
-
-  revalidatePath("/cars");
-  revalidatePath(`/cars/${carId}/edit`);
-  revalidatePath("/dashboard");
-  redirect("/cars");
 }
 
 export async function deleteCar(carId: string) {
@@ -143,5 +147,6 @@ export async function deleteCar(carId: string) {
   });
 
   revalidatePath("/cars");
+  revalidatePath(`/cars/${carId}`);
   revalidatePath("/dashboard");
 }

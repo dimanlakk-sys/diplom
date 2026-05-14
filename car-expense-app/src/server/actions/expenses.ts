@@ -25,6 +25,16 @@ async function ensureUserOwnsCar(userId: string, carId: string) {
   return Boolean(car);
 }
 
+function getRedirectPath(formData: FormData, fallbackPath: string) {
+  const redirectTo = formData.get("redirectTo");
+
+  if (typeof redirectTo === "string" && redirectTo.startsWith("/")) {
+    return redirectTo;
+  }
+
+  return fallbackPath;
+}
+
 export async function createExpense(
   _prevState: ExpenseFormState,
   formData: FormData,
@@ -61,9 +71,13 @@ export async function createExpense(
     },
   });
 
+  const redirectPath = getRedirectPath(formData, "/expenses");
+
   revalidatePath("/expenses");
   revalidatePath("/dashboard");
-  redirect("/expenses");
+  revalidatePath(`/cars/${values.carId}`);
+  revalidatePath(redirectPath);
+  redirect(redirectPath);
 }
 
 export async function updateExpense(
@@ -94,6 +108,7 @@ export async function updateExpense(
     },
     select: {
       id: true,
+      carId: true,
     },
   });
 
@@ -119,14 +134,29 @@ export async function updateExpense(
     data: values,
   });
 
+  const redirectPath = getRedirectPath(formData, "/expenses");
+
   revalidatePath("/expenses");
   revalidatePath(`/expenses/${expenseId}/edit`);
   revalidatePath("/dashboard");
-  redirect("/expenses");
+  revalidatePath(`/cars/${existingExpense.carId}`);
+  revalidatePath(`/cars/${values.carId}`);
+  revalidatePath(redirectPath);
+  redirect(redirectPath);
 }
 
 export async function deleteExpense(expenseId: string) {
   const userId = await requireUserId();
+
+  const expense = await prisma.expense.findFirst({
+    where: {
+      id: expenseId,
+      userId,
+    },
+    select: {
+      carId: true,
+    },
+  });
 
   await prisma.expense.deleteMany({
     where: {
@@ -137,4 +167,8 @@ export async function deleteExpense(expenseId: string) {
 
   revalidatePath("/expenses");
   revalidatePath("/dashboard");
+
+  if (expense?.carId) {
+    revalidatePath(`/cars/${expense.carId}`);
+  }
 }

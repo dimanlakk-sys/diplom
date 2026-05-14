@@ -1,7 +1,7 @@
 "use client";
 
-import { useActionState } from "react";
 import Link from "next/link";
+import { useActionState } from "react";
 import { useFormStatus } from "react-dom";
 
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -17,6 +17,7 @@ type CarFormProps = {
     brand?: string;
     model?: string;
     year?: number;
+    photoUrl?: string | null;
     vin?: string | null;
     plateNumber?: string | null;
   };
@@ -54,7 +55,7 @@ export function CarForm({
   const [state, formAction] = useActionState(action, initialState);
 
   return (
-    <div className="rounded-[2rem] border border-white/70 bg-white/92 p-6 shadow-[0_18px_60px_-40px_rgba(15,23,42,0.35)]">
+    <div className="surface-card p-6">
       <div className="mb-6 space-y-2">
         <h2 className="text-2xl font-semibold tracking-tight text-slate-950">{title}</h2>
         <p className="text-sm leading-6 text-slate-600">{description}</p>
@@ -87,7 +88,7 @@ export function CarForm({
               defaultValue={initialValues?.model ?? ""}
               id="model"
               name="model"
-              placeholder="Corolla"
+              placeholder="Camry"
               required
               type="text"
             />
@@ -111,6 +112,25 @@ export function CarForm({
           </div>
 
           <div className="space-y-2">
+            <label className="text-sm font-medium text-slate-800" htmlFor="photoUrl">
+              Фото автомобиля
+            </label>
+            <input
+              className="h-11 w-full rounded-2xl border border-slate-200 bg-white px-4 text-sm outline-none transition focus:border-slate-400 focus:ring-4 focus:ring-sky-100"
+              defaultValue={initialValues?.photoUrl ?? ""}
+              id="photoUrl"
+              name="photoUrl"
+              placeholder="https://example.com/car.jpg"
+              type="url"
+            />
+            <p className="text-xs leading-5 text-slate-500">
+              Можно указать ссылку на изображение. Если поле пустое, будет показан аккуратный
+              плейсхолдер.
+            </p>
+            <FieldError error={state.fieldErrors?.photoUrl} />
+          </div>
+
+          <div className="space-y-2">
             <label className="text-sm font-medium text-slate-800" htmlFor="vin">
               VIN
             </label>
@@ -124,21 +144,21 @@ export function CarForm({
             />
             <FieldError error={state.fieldErrors?.vin} />
           </div>
-        </div>
 
-        <div className="space-y-2">
-          <label className="text-sm font-medium text-slate-800" htmlFor="plateNumber">
-            Государственный номер
-          </label>
-          <input
-            className="h-11 w-full rounded-2xl border border-slate-200 bg-white px-4 text-sm uppercase outline-none transition focus:border-slate-400 focus:ring-4 focus:ring-sky-100"
-            defaultValue={initialValues?.plateNumber ?? ""}
-            id="plateNumber"
-            name="plateNumber"
-            placeholder="Необязательно"
-            type="text"
-          />
-          <FieldError error={state.fieldErrors?.plateNumber} />
+          <div className="space-y-2">
+            <label className="text-sm font-medium text-slate-800" htmlFor="plateNumber">
+              Государственный номер
+            </label>
+            <input
+              className="h-11 w-full rounded-2xl border border-slate-200 bg-white px-4 text-sm uppercase outline-none transition focus:border-slate-400 focus:ring-4 focus:ring-sky-100"
+              defaultValue={initialValues?.plateNumber ?? ""}
+              id="plateNumber"
+              name="plateNumber"
+              placeholder="Необязательно"
+              type="text"
+            />
+            <FieldError error={state.fieldErrors?.plateNumber} />
+          </div>
         </div>
 
         {state.message ? <p className="text-sm text-red-600">{state.message}</p> : null}

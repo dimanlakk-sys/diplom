@@ -34,6 +34,10 @@ export type ReportData = {
   hasData: boolean;
 };
 
+type ReportDataOptions = {
+  carId?: string;
+};
+
 function getQuarterStartMonth(month: number) {
   return Math.floor(month / 3) * 3;
 }
@@ -101,12 +105,17 @@ function buildMonthBuckets(range: DateRange) {
   return buckets;
 }
 
-export async function getReportData(userId: string, filters: ReportFilters): Promise<ReportData> {
+export async function getReportData(
+  userId: string,
+  filters: ReportFilters,
+  options: ReportDataOptions = {},
+): Promise<ReportData> {
   const range = getRangeForPeriod(filters.period, filters.dateFrom, filters.dateTo);
 
   const expenses = await prisma.expense.findMany({
     where: {
       userId,
+      ...(options.carId ? { carId: options.carId } : {}),
       date: {
         gte: range.start,
         lte: range.end,

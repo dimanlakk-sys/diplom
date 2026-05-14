@@ -36,6 +36,16 @@ function parseReminderFormData(formData: FormData) {
   });
 }
 
+function getRedirectPath(formData: FormData, fallbackPath: string) {
+  const redirectTo = formData.get("redirectTo");
+
+  if (typeof redirectTo === "string" && redirectTo.startsWith("/")) {
+    return redirectTo;
+  }
+
+  return fallbackPath;
+}
+
 export async function createReminder(
   _prevState: ReminderFormState,
   formData: FormData,
@@ -66,9 +76,13 @@ export async function createReminder(
     },
   });
 
+  const redirectPath = getRedirectPath(formData, "/reminders");
+
   revalidatePath("/reminders");
   revalidatePath("/dashboard");
-  redirect("/reminders");
+  revalidatePath(`/cars/${values.carId}`);
+  revalidatePath(redirectPath);
+  redirect(redirectPath);
 }
 
 export async function updateReminder(
@@ -93,6 +107,7 @@ export async function updateReminder(
     },
     select: {
       id: true,
+      carId: true,
     },
   });
 
@@ -118,14 +133,29 @@ export async function updateReminder(
     data: values,
   });
 
+  const redirectPath = getRedirectPath(formData, "/reminders");
+
   revalidatePath("/reminders");
   revalidatePath(`/reminders/${reminderId}/edit`);
   revalidatePath("/dashboard");
-  redirect("/reminders");
+  revalidatePath(`/cars/${existingReminder.carId}`);
+  revalidatePath(`/cars/${values.carId}`);
+  revalidatePath(redirectPath);
+  redirect(redirectPath);
 }
 
 export async function deleteReminder(reminderId: string) {
   const userId = await requireUserId();
+
+  const reminder = await prisma.reminder.findFirst({
+    where: {
+      id: reminderId,
+      userId,
+    },
+    select: {
+      carId: true,
+    },
+  });
 
   await prisma.reminder.deleteMany({
     where: {
@@ -136,6 +166,10 @@ export async function deleteReminder(reminderId: string) {
 
   revalidatePath("/reminders");
   revalidatePath("/dashboard");
+
+  if (reminder?.carId) {
+    revalidatePath(`/cars/${reminder.carId}`);
+  }
 }
 
 export async function toggleReminderCompletion(reminderId: string) {
@@ -148,6 +182,7 @@ export async function toggleReminderCompletion(reminderId: string) {
     },
     select: {
       id: true,
+      carId: true,
       isCompleted: true,
     },
   });
@@ -167,4 +202,5 @@ export async function toggleReminderCompletion(reminderId: string) {
 
   revalidatePath("/reminders");
   revalidatePath("/dashboard");
+  revalidatePath(`/cars/${reminder.carId}`);
 }

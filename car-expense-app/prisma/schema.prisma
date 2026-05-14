@@ -44,6 +44,7 @@ model Car {
   brand       String
   model       String
   year        Int
+  photoUrl    String?
   vin         String?    @unique
   plateNumber String?    @unique
   createdAt   DateTime   @default(now())

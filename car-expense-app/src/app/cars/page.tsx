@@ -1,9 +1,12 @@
 import Link from "next/link";
+import { Plus } from "lucide-react";
 
 import { CarForm } from "@/components/cars/car-form";
+import { CarPhoto } from "@/components/cars/car-photo";
 import { DeleteCarButton } from "@/components/cars/delete-car-button";
 import { AppShell } from "@/components/layout/app-shell";
-import { buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Modal } from "@/components/ui/modal";
 import { requireUserId } from "@/lib/auth-helpers";
 import { prisma } from "@/lib/prisma";
 import { cn } from "@/lib/utils";
@@ -12,28 +15,59 @@ import { createCar, deleteCar } from "@/server/actions/cars";
 export default async function CarsPage() {
   const userId = await requireUserId();
 
-  const cars = await prisma.car.findMany({
-    where: { userId },
-    orderBy: [{ createdAt: "desc" }, { brand: "asc" }, { model: "asc" }],
-  });
+  const [cars, expenseCounts, reminderCounts] = await Promise.all([
+    prisma.car.findMany({
+      where: { userId },
+      orderBy: [{ createdAt: "desc" }, { brand: "asc" }, { model: "asc" }],
+    }),
+    prisma.expense.groupBy({
+      by: ["carId"],
+      where: { userId },
+      _count: {
+        _all: true,
+      },
+    }),
+    prisma.reminder.groupBy({
+      by: ["carId", "isCompleted"],
+      where: { userId },
+      _count: {
+        _all: true,
+      },
+    }),
+  ]);
 
   const carsWithVin = cars.filter((car) => Boolean(car.vin)).length;
+  const carsWithPhoto = cars.filter((car) => Boolean(car.photoUrl)).length;
+  const expenseCountMap = new Map(expenseCounts.map((item) => [item.carId, item._count._all]));
+  const activeReminderCountMap = new Map<string, number>();
+
+  for (const item of reminderCounts) {
+    if (!item.isCompleted) {
+      activeReminderCountMap.set(item.carId, item._count._all);
+    }
+  }
 
   return (
     <AppShell
       currentSection="cars"
-      description="Добавляйте, редактируйте и удаляйте автомобили, которые принадлежат текущему пользователю."
+      description="Раздел автомобилей стал спокойнее и чище: внимание остается на карточках машин, а создание нового автомобиля вызывается компактным действием в заголовке секции."
       eyebrow="Автомобили"
-      title="Управление автомобилями"
+      title="Парк автомобилей"
     >
-      <section className="grid gap-4 md:grid-cols-2">
-        <article className="rounded-[2rem] border border-white/70 bg-white/92 p-6 shadow-[0_18px_60px_-40px_rgba(15,23,42,0.35)]">
+      <section className="grid gap-4 md:grid-cols-3">
+        <article className="surface-card p-6">
           <p className="text-sm font-medium uppercase tracking-[0.22em] text-slate-500">
             Всего автомобилей
           </p>
           <p className="mt-3 text-4xl font-semibold text-slate-950">{cars.length}</p>
         </article>
-        <article className="rounded-[2rem] border border-white/70 bg-white/92 p-6 shadow-[0_18px_60px_-40px_rgba(15,23,42,0.35)]">
+        <article className="surface-card p-6">
+          <p className="text-sm font-medium uppercase tracking-[0.22em] text-slate-500">
+            С фото
+          </p>
+          <p className="mt-3 text-4xl font-semibold text-slate-950">{carsWithPhoto}</p>
+        </article>
+        <article className="surface-card p-6">
           <p className="text-sm font-medium uppercase tracking-[0.22em] text-slate-500">
             С заполненным VIN
           </p>
@@ -41,67 +75,111 @@ export default async function CarsPage() {
         </article>
       </section>
 
-      <div className="grid gap-8 xl:grid-cols-[400px_minmax(0,1fr)]">
-        <CarForm
-          action={createCar}
-          description="Заполните основные данные автомобиля, чтобы добавить его в аккаунт и использовать в расходах и напоминаниях."
-          submitLabel="Добавить автомобиль"
-          title="Новый автомобиль"
-        />
-
-        <section className="space-y-4">
-          <div className="rounded-[2rem] border border-white/70 bg-white/92 p-6 shadow-[0_18px_60px_-40px_rgba(15,23,42,0.35)]">
-            <h2 className="text-2xl font-semibold tracking-tight text-slate-950">
-              Список автомобилей
-            </h2>
-            <p className="mt-2 text-sm leading-7 text-slate-600">
-              {cars.length === 0
-                ? "Автомобили еще не добавлены. Создайте первую карточку через форму слева."
-                : `В аккаунте сохранено ${cars.length} ${cars.length === 1 ? "автомобиль" : cars.length < 5 ? "автомобиля" : "автомобилей"}.`}
-            </p>
-          </div>
-
-          {cars.length === 0 ? (
-            <div className="rounded-[2rem] border border-dashed border-slate-300 bg-white/92 p-10 text-center shadow-[0_18px_60px_-40px_rgba(15,23,42,0.35)]">
-              <h3 className="text-xl font-semibold text-slate-950">Автомобили пока не добавлены</h3>
-              <p className="mt-2 text-sm leading-7 text-slate-600">
-                После добавления автомобиля здесь появится его карточка с действиями редактирования
-                и удаления.
+      <section className="space-y-4">
+        <div className="surface-card p-6">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+            <div>
+              <h2 className="text-2xl font-semibold tracking-tight text-slate-950">
+                Карточки автомобилей
+              </h2>
+              <p className="mt-2 max-w-3xl text-sm leading-7 text-slate-600">
+                {cars.length === 0
+                  ? "Пока нет ни одного автомобиля. Добавьте первую машину кнопкой справа."
+                  : `Добавлено ${cars.length} ${cars.length === 1 ? "автомобиль" : cars.length < 5 ? "автомобиля" : "автомобилей"}. Откройте профиль нужной машины, чтобы работать с ее расходами и напоминаниями.`}
               </p>
             </div>
-          ) : (
-            <div className="grid gap-4">
-              {cars.map((car) => (
-                <article
-                  key={car.id}
-                  className="rounded-[2rem] border border-white/70 bg-white/92 p-6 shadow-[0_18px_60px_-40px_rgba(15,23,42,0.35)]"
-                >
-                  <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
-                    <div className="space-y-4">
-                      <div>
-                        <h3 className="text-2xl font-semibold text-slate-950">
-                          {car.brand} {car.model}
-                        </h3>
-                        <p className="mt-1 text-sm text-slate-600">Год выпуска: {car.year}</p>
+
+            <Modal
+              description="Форма создания автомобиля открывается поверх страницы и не забирает место у карточек машин."
+              title="Добавить автомобиль"
+              trigger={
+                <Button className="rounded-2xl" size="sm">
+                  <Plus className="size-4" />
+                  Добавить автомобиль
+                </Button>
+              }
+              triggerClassName="inline-flex"
+            >
+              <CarForm
+                action={createCar}
+                description="Заполните основные данные автомобиля. После сохранения откроется его профиль."
+                submitLabel="Создать профиль автомобиля"
+                title="Новый автомобиль"
+              />
+            </Modal>
+          </div>
+        </div>
+
+        {cars.length === 0 ? (
+          <div className="surface-card border-dashed p-10 text-center">
+            <h3 className="text-xl font-semibold text-slate-950">Автомобили еще не добавлены</h3>
+            <p className="mt-2 text-sm leading-7 text-slate-600">
+              Создайте первую карточку автомобиля, чтобы увидеть здесь фото, краткую статистику и
+              переход в профиль машины.
+            </p>
+          </div>
+        ) : (
+          <div className="grid gap-4 lg:grid-cols-2">
+            {cars.map((car) => {
+              const title = `${car.brand} ${car.model}`;
+              const expenseCount = expenseCountMap.get(car.id) ?? 0;
+              const activeReminderCount = activeReminderCountMap.get(car.id) ?? 0;
+
+              return (
+                <article key={car.id} className="surface-card overflow-hidden">
+                  <CarPhoto
+                    className="h-56 w-full rounded-none rounded-t-[24px]"
+                    photoUrl={car.photoUrl}
+                    title={title}
+                  />
+
+                  <div className="space-y-5 p-6">
+                    <div className="space-y-2">
+                      <div className="flex items-start justify-between gap-4">
+                        <div>
+                          <h3 className="text-2xl font-semibold text-slate-950">{title}</h3>
+                          <p className="mt-1 text-sm text-slate-600">Год выпуска: {car.year}</p>
+                        </div>
+                        {car.plateNumber ? (
+                          <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-slate-700">
+                            {car.plateNumber}
+                          </span>
+                        ) : null}
                       </div>
 
-                      <dl className="grid gap-3 text-sm text-slate-600 sm:grid-cols-2">
-                        <div className="rounded-2xl bg-slate-50 px-4 py-3">
-                          <dt className="font-medium text-slate-500">VIN</dt>
-                          <dd className="mt-1 font-medium text-slate-900">
-                            {car.vin ?? "Не указан"}
-                          </dd>
-                        </div>
-                        <div className="rounded-2xl bg-slate-50 px-4 py-3">
-                          <dt className="font-medium text-slate-500">Госномер</dt>
-                          <dd className="mt-1 font-medium text-slate-900">
-                            {car.plateNumber ?? "Не указан"}
-                          </dd>
-                        </div>
-                      </dl>
+                      <p className="text-sm leading-7 text-slate-600">
+                        {car.vin
+                          ? `VIN: ${car.vin}`
+                          : "VIN пока не заполнен. Его можно добавить в редактировании профиля автомобиля."}
+                      </p>
                     </div>
 
+                    <dl className="grid gap-3 sm:grid-cols-2">
+                      <div className="surface-soft px-4 py-4">
+                        <dt className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
+                          Расходы
+                        </dt>
+                        <dd className="mt-2 text-2xl font-semibold text-slate-950">
+                          {expenseCount}
+                        </dd>
+                      </div>
+                      <div className="surface-soft px-4 py-4">
+                        <dt className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
+                          Активные напоминания
+                        </dt>
+                        <dd className="mt-2 text-2xl font-semibold text-slate-950">
+                          {activeReminderCount}
+                        </dd>
+                      </div>
+                    </dl>
+
                     <div className="flex flex-wrap gap-3">
+                      <Link
+                        className={cn(buttonVariants({ className: "rounded-2xl" }))}
+                        href={`/cars/${car.id}`}
+                      >
+                        Открыть профиль автомобиля
+                      </Link>
                       <Link
                         className={cn(
                           buttonVariants({
@@ -117,11 +195,11 @@ export default async function CarsPage() {
                     </div>
                   </div>
                 </article>
-              ))}
-            </div>
-          )}
-        </section>
-      </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
     </AppShell>
   );
 }
